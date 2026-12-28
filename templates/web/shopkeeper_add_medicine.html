@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}Add Medicine — Shopkeeper Portal{% endblock %}
+
+{% block content %}
+<div class="mf-container" style="padding-top:24px;">
+  <p class="mf-muted" style="font-size:0.86rem;">
+    <a href="{% url 'web-shopkeeper-dashboard' %}">← Shopkeeper Portal</a> › Add Medicine
+  </p>
+
+  <h1 style="font-size:1.6rem;">Add Medicine (your shop)</h1>
+  <p class="mf-muted" style="font-size:0.88rem;">
+    Shopkeepers add their own medicines. <strong>An image is mandatory</strong> so customers see a shopping-style catalog.
+  </p>
+
+  {% if not shop %}
+    <div class="mf-alert mf-alert-warning">Register a shop first to add medicines.</div>
+  {% else %}
+    <div class="mf-grid-2 mf-mt-2" style="align-items:start;">
+      <!-- FORM -->
+      <div class="mf-card">
+        <h3 style="margin-top:0;">Add single medicine</h3>
+        <form method="post" action="{% url 'web-shopkeeper-add-medicine' %}" enctype="multipart/form-data">
+          {% csrf_token %}
+          <div class="mf-form-group">
+            <label class="mf-label">Medicine name *</label>
+            <input type="text" name="name" class="mf-input" required>
+          </div>
+          <div class="mf-grid-2" style="gap:10px;">
+            <div class="mf-form-group">
+              <label class="mf-label">Brand</label>
+              <input type="text" name="brand" class="mf-input">
+            </div>
+            <div class="mf-form-group">
+              <label class="mf-label">Generic name</label>
+              <input type="text" name="generic_name" class="mf-input">
+            </div>
+          </div>
+          <div class="mf-form-group">
+            <label class="mf-label">Composition</label>
+            <input type="text" name="composition" class="mf-input">
+          </div>
+          <div class="mf-grid-3" style="gap:10px;">
+            <div class="mf-form-group">
+              <label class="mf-label">Category</label>
+              <select name="category" class="mf-select">
+                <option value="">—</option>
+                {% for cat in categories %}<option value="{{ cat.id }}">{{ cat.name }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="mf-form-group">
+              <label class="mf-label">Dosage form</label>
+              <input type="text" name="dosage_form" class="mf-input" placeholder="Tablet/Syrup">
+            </div>
+            <div class="mf-form-group">
+              <label class="mf-label">Strength</label>
+              <input type="text" name="strength" class="mf-input" placeholder="650mg">
+            </div>
+          </div>
+          <div class="mf-grid-3" style="gap:10px;">
+            <div class="mf-form-group">
+              <label class="mf-label">Price ₹ *</label>
+              <input type="number" step="0.01" min="0.01" name="price" class="mf-input" required>
+            </div>
+            <div class="mf-form-group">
+              <label class="mf-label">MRP ₹ *</label>
+              <input type="number" step="0.01" min="0.01" name="mrp" class="mf-input" required>
+            </div>
+            <div class="mf-form-group">
+              <label class="mf-label">Stock status</label>
+              <select name="stock_status" class="mf-select">
+                <option value="in">In stock</option><option value="low">Low</option><option value="out">Out</option>
+              </select>
+            </div>
+          </div>
+          <div class="mf-grid-2" style="gap:10px;">
+            <div class="mf-form-group">
+              <label class="mf-label">Schedule</label>
+              <select name="schedule_type" class="mf-select">
+                <option value="OTC">OTC</option><option value="H">H</option>
+                <option value="H1">H1</option><option value="X">X</option>
+              </select>
+            </div>
+            <div class="mf-form-group">
+              <label class="mf-label">Stock qty</label>
+              <input type="number" min="0" name="stock_qty" class="mf-input">
+            </div>
+          </div>
+          <div class="mf-form-group">
+            <label class="mf-label">Medicine image * (JPG/PNG/WebP, max 5 MB)</label>
+            <input type="file" name="image" class="mf-input" accept=".jpg,.jpeg,.png,.webp" required>
+          </div>
+          <div class="mf-form-group">
+            <label class="mf-label">Description</label>
+            <textarea name="description" class="mf-input" rows="2"></textarea>
+          </div>
+          <label><input type="checkbox" name="prescription_required"> Prescription required</label>
+          <button type="submit" class="mf-btn mf-btn-primary mf-btn-block mf-mt-2">Add Medicine</button>
+        </form>
+      </div>
+
+      <!-- BULK IMPORT -->
+      <div class="mf-card">
+        <div class="mf-between" style="gap:10px;flex-wrap:wrap;">
+          <h3 style="margin:0;">Bulk import (CSV/XLSX)</h3>
+          <a href="{% url 'web-shopkeeper-medicine-template' %}" class="mf-btn mf-btn-soft mf-btn-sm">
+            ⬇ Download Sample Template
+          </a>
+        </div>
+
+        <p class="mf-muted" style="font-size:0.86rem;margin-top:8px;">
+          Use the sample template — it includes all headers, 3 example rows, and an <strong>Instructions</strong> sheet.
+          Required per row: <code>name</code>, <code>price</code>, <code>image_filename</code>.
+          Upload a ZIP of images alongside; each row's <code>image_filename</code> must match a file in the ZIP.
+        </p>
+
+        <form method="post" action="{% url 'web-shopkeeper-bulk-import-medicines' %}" enctype="multipart/form-data">
+          {% csrf_token %}
+          <div class="mf-form-group">
+            <label class="mf-label">CSV or XLSX *</label>
+            <input type="file" name="file" class="mf-input" accept=".csv,.xlsx,.xlsm" required>
+          </div>
+          <div class="mf-form-group">
+            <label class="mf-label">Images ZIP * (one image per row)</label>
+            <input type="file" name="images_zip" class="mf-input" accept=".zip" required>
+          </div>
+          <button type="submit" class="mf-btn mf-btn-soft mf-btn-block mf-mt-2">Upload &amp; Import</button>
+        </form>
+
+        <div class="mf-alert mf-alert-info mf-mt-2" style="font-size:0.82rem;">
+          <strong>Note:</strong> every row needs an image; rows without a matching ZIP entry are reported as errors.
+        </div>
+      </div>
+    </div>
+
+    <!-- RECENT ADDED -->
+    <div class="mf-section-head mf-mt-3">
+      <div><h2>Recently added by your shop ({{ recent|length }})</h2></div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;">
+      {% for med in recent %}
+        <div class="mf-card" style="padding:0;overflow:hidden;">
+          {% if med.image %}
+            <img src="{{ med.image.url }}" alt="{{ med.name }}" style="width:100%;height:130px;object-fit:cover;">
+          {% else %}
+            <div style="height:130px;display:flex;align-items:center;justify-content:center;background:#f1f5f9;font-size:2rem;color:#94a3b8;">💊</div>
+          {% endif %}
+          <div style="padding:10px 12px;">
+            <strong>{{ med.name }}</strong>
+            <div class="mf-muted" style="font-size:0.78rem;">{{ med.brand|default:"" }}</div>
+          </div>
+        </div>
+      {% empty %}
+        <div class="mf-card" style="grid-column:1/-1;text-align:center;"><p class="mf-muted">No medicines added yet.</p></div>
+      {% endfor %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

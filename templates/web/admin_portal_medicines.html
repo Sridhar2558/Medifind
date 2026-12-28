@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Medicines Catalog — Super Admin{% endblock %}
+
+{% block content %}
+<div class="mf-container" style="padding-top:26px;">
+  <p class="mf-muted" style="font-size:0.86rem;">
+    <a href="{% url 'web-admin-portal' %}">← Admin Dashboard</a> › Medicines
+  </p>
+
+  <div class="mf-between mf-mb-2">
+    <h1 style="font-size:1.6rem;margin:0;">Medicines Master Catalog ({{ total_count }})</h1>
+    <a href="{% url 'web-admin-categories' %}" class="mf-btn mf-btn-soft mf-btn-sm">Manage Categories</a>
+  </div>
+
+  <form method="get" class="mf-flex mf-mb-2">
+    <input type="text" name="q" class="mf-input" placeholder="Search name / brand / generic / composition" value="{{ q }}" style="max-width:400px;">
+    <button type="submit" class="mf-btn mf-btn-primary mf-btn-sm">Search</button>
+  </form>
+
+  <!-- CREATE MEDICINE FORM -->
+  <details class="mf-card mf-mb-3" style="cursor:pointer;">
+    <summary style="font-weight:600;font-size:1rem;">+ Add New Medicine</summary>
+    <form method="post" action="{% url 'web-admin-medicine-create' %}" class="mf-mt-2">
+      {% csrf_token %}
+      <div class="mf-grid-3" style="gap:10px;">
+        <div class="mf-form-group">
+          <label class="mf-label">Name *</label>
+          <input type="text" name="name" class="mf-input" required placeholder="e.g. Dolo 650">
+        </div>
+        <div class="mf-form-group">
+          <label class="mf-label">Brand</label>
+          <input type="text" name="brand" class="mf-input" placeholder="e.g. Micro Labs">
+        </div>
+        <div class="mf-form-group">
+          <label class="mf-label">Generic name</label>
+          <input type="text" name="generic_name" class="mf-input" placeholder="e.g. Paracetamol">
+        </div>
+      </div>
+      <div class="mf-grid-3" style="gap:10px;">
+        <div class="mf-form-group">
+          <label class="mf-label">Composition</label>
+          <input type="text" name="composition" class="mf-input" placeholder="Paracetamol 650mg">
+        </div>
+        <div class="mf-form-group">
+          <label class="mf-label">Category</label>
+          <select name="category" class="mf-select">
+            <option value="">— None —</option>
+            {% for cat in categories %}
+              <option value="{{ cat.id }}">{{ cat.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mf-form-group">
+          <label class="mf-label">Schedule type</label>
+          <select name="schedule_type" class="mf-select">
+            <option value="OTC">OTC</option>
+            <option value="H">Schedule H</option>
+            <option value="H1">Schedule H1</option>
+            <option value="X">Schedule X</option>
+          </select>
+        </div>
+      </div>
+      <div class="mf-grid-3" style="gap:10px;">
+        <div class="mf-form-group">
+          <label class="mf-label">Dosage form</label>
+          <input type="text" name="dosage_form" class="mf-input" placeholder="Tablet / Syrup">
+        </div>
+        <div class="mf-form-group">
+          <label class="mf-label">Strength</label>
+          <input type="text" name="strength" class="mf-input" placeholder="650mg">
+        </div>
+        <div class="mf-form-group">
+          <label class="mf-label">Pack size</label>
+          <input type="text" name="pack_size" class="mf-input" placeholder="Strip of 10">
+        </div>
+      </div>
+      <div class="mf-form-group">
+        <label class="mf-label">Manufacturer</label>
+        <input type="text" name="manufacturer" class="mf-input" placeholder="Micro Labs Ltd">
+      </div>
+      <div class="mf-form-group">
+        <label class="mf-label">Description</label>
+        <textarea name="description" class="mf-input" rows="2"></textarea>
+      </div>
+      <div class="mf-flex">
+        <label><input type="checkbox" name="prescription_required"> Prescription required</label>
+      </div>
+      <button type="submit" class="mf-btn mf-btn-primary mf-btn-sm mf-mt-2">Create Medicine</button>
+    </form>
+  </details>
+
+  <div class="mf-table-wrap">
+    <table class="mf-table">
+      <thead>
+        <tr>
+          <th>Name</th><th>Brand</th><th>Generic</th><th>Category</th>
+          <th>Schedule</th><th>Status</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for med in medicines %}
+          <tr>
+            <td><strong>{{ med.name }}</strong></td>
+            <td class="mf-muted">{{ med.brand|default:"—" }}</td>
+            <td class="mf-muted" style="font-size:0.82rem;">{{ med.generic_name|default:"—" }}</td>
+            <td class="mf-muted" style="font-size:0.82rem;">{{ med.category.name|default:"—" }}</td>
+            <td><span class="mf-badge mf-badge-neutral">{{ med.schedule_type }}</span></td>
+            <td>{% if med.is_active %}<span class="mf-badge mf-badge-success">Active</span>{% else %}<span class="mf-badge mf-badge-danger">Inactive</span>{% endif %}</td>
+            <td>
+              <div class="mf-flex" style="gap:4px;flex-wrap:wrap;">
+                <a href="{% url 'web-admin-medicine-edit' med.pk %}" class="mf-btn mf-btn-outline mf-btn-sm" style="padding:3px 8px;font-size:0.76rem;">Edit</a>
+                <form method="post" action="{% url 'web-admin-medicine-toggle' med.pk %}" style="display:inline;">
+                  {% csrf_token %}
+                  <button type="submit" class="mf-btn mf-btn-outline mf-btn-sm" style="padding:3px 8px;font-size:0.76rem;">
+                    {% if med.is_active %}Deactivate{% else %}Activate{% endif %}
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="mf-muted" style="text-align:center;padding:24px;">No medicines found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

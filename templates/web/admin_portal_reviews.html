@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Reviews Moderation — Super Admin{% endblock %}
+
+{% block content %}
+<div class="mf-container" style="padding-top:26px;">
+  <p class="mf-muted" style="font-size:0.86rem;">
+    <a href="{% url 'web-admin-portal' %}">← Admin Dashboard</a> › Reviews
+  </p>
+
+  <h1 style="font-size:1.6rem;margin:0 0 14px;">Reviews Moderation ({{ total_count }})</h1>
+
+  <form method="get" class="mf-flex mf-mb-2">
+    <input type="text" name="q" class="mf-input" placeholder="Search comment / shop name" value="{{ q }}" style="max-width:340px;">
+    <button type="submit" class="mf-btn mf-btn-primary mf-btn-sm">Search</button>
+  </form>
+
+  <div class="mf-table-wrap">
+    <table class="mf-table">
+      <thead>
+        <tr>
+          <th>Shop</th><th>User</th><th>Rating</th><th>Comment</th>
+          <th>Visible</th><th>Date</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in reviews %}
+          <tr>
+            <td>{{ r.shop.name }}</td>
+            <td class="mf-muted" style="font-size:0.82rem;">{{ r.user.email }}</td>
+            <td><span class="mf-badge mf-badge-warning">&#9733; {{ r.rating }}</span></td>
+            <td class="mf-muted" style="font-size:0.84rem;">{{ r.comment|default:"—"|truncatechars:80 }}</td>
+            <td>{% if r.is_visible %}<span class="mf-badge mf-badge-success">Visible</span>{% else %}<span class="mf-badge mf-badge-danger">Hidden</span>{% endif %}</td>
+            <td class="mf-muted" style="font-size:0.8rem;">{{ r.created_at|date:"d M Y" }}</td>
+            <td>
+              <form method="post" action="{% url 'web-admin-review-toggle' r.pk %}" style="display:inline;">
+                {% csrf_token %}
+                <button type="submit" class="mf-btn mf-btn-outline mf-btn-sm" style="padding:3px 8px;font-size:0.76rem;">
+                  {% if r.is_visible %}Hide{% else %}Show{% endif %}
+                </button>
+              </form>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="mf-muted" style="text-align:center;padding:24px;">No reviews found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

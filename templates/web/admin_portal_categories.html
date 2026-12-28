@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Therapeutic Categories — Super Admin{% endblock %}
+
+{% block content %}
+<div class="mf-container" style="padding-top:26px;">
+  <p class="mf-muted" style="font-size:0.86rem;">
+    <a href="{% url 'web-admin-portal' %}">← Admin Dashboard</a> › Categories
+  </p>
+
+  <h1 style="font-size:1.6rem;margin:0 0 14px;">Therapeutic Categories ({{ categories|length }})</h1>
+
+  <details class="mf-card mf-mb-3" style="cursor:pointer;">
+    <summary style="font-weight:600;font-size:1rem;">+ Add Category</summary>
+    <form method="post" action="{% url 'web-admin-category-create' %}" class="mf-mt-2">
+      {% csrf_token %}
+      <div class="mf-grid-3" style="gap:10px;">
+        <div class="mf-form-group">
+          <label class="mf-label">Name *</label>
+          <input type="text" name="name" class="mf-input" required>
+        </div>
+        <div class="mf-form-group">
+          <label class="mf-label">Parent (optional)</label>
+          <select name="parent" class="mf-select">
+            <option value="">— None —</option>
+            {% for cat in categories %}
+              <option value="{{ cat.id }}">{{ cat.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mf-form-group">
+          <label class="mf-label">Sort order</label>
+          <input type="number" name="sort_order" class="mf-input" value="0">
+        </div>
+      </div>
+      <div class="mf-form-group">
+        <label class="mf-label">Description</label>
+        <textarea name="description" class="mf-input" rows="2"></textarea>
+      </div>
+      <button type="submit" class="mf-btn mf-btn-primary mf-btn-sm">Create Category</button>
+    </form>
+  </details>
+
+  <div class="mf-table-wrap">
+    <table class="mf-table">
+      <thead>
+        <tr><th>Name</th><th>Parent</th><th>Slug</th><th>Medicines</th><th>Status</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for cat in categories %}
+          <tr>
+            <td><strong>{{ cat.name }}</strong></td>
+            <td class="mf-muted">{{ cat.parent.name|default:"—" }}</td>
+            <td><code style="font-size:0.8rem;">{{ cat.slug }}</code></td>
+            <td>{{ cat.medicine_count }}</td>
+            <td>{% if cat.is_active %}<span class="mf-badge mf-badge-success">Active</span>{% else %}<span class="mf-badge mf-badge-danger">Inactive</span>{% endif %}</td>
+            <td>
+              <form method="post" action="{% url 'web-admin-category-toggle' cat.pk %}" style="display:inline;">
+                {% csrf_token %}
+                <button type="submit" class="mf-btn mf-btn-outline mf-btn-sm" style="padding:3px 8px;font-size:0.76rem;">
+                  {% if cat.is_active %}Deactivate{% else %}Activate{% endif %}
+                </button>
+              </form>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="mf-muted" style="text-align:center;padding:24px;">No categories yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

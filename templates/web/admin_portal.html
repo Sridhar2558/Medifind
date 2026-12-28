@@ -1,0 +1,269 @@
+{% extends "base.html" %}
+
+{% block title %}Super Admin Dashboard — MediFind{% endblock %}
+
+{% block content %}
+<div class="mf-container" style="padding-top:26px;">
+
+  <div class="mf-between mf-mb-2">
+    <div>
+      <h1 style="font-size:1.7rem;margin:0;">Super Admin Dashboard</h1>
+      <p class="mf-muted" style="margin:4px 0 0;font-size:0.88rem;">
+        Platform overview, shop approvals, payments, and broadcasts.
+      </p>
+    </div>
+    <div class="mf-flex">
+      <a href="/api/docs/" target="_blank" rel="noopener" class="mf-btn mf-btn-soft mf-btn-sm">API Docs</a>
+      <a href="/api/v1/admin/exports/shops.csv" class="mf-btn mf-btn-soft mf-btn-sm">Export Shops CSV</a>
+    </div>
+  </div>
+
+  <!-- ADMIN FEATURE SHORTCUTS -->
+  <div class="mf-flex" style="flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+    <a href="{% url 'web-admin-users' %}" class="mf-btn mf-btn-soft mf-btn-sm">👥 Users</a>
+    <a href="{% url 'web-admin-shops' %}" class="mf-btn mf-btn-soft mf-btn-sm">🏥 Shops</a>
+    <a href="{% url 'web-admin-medicines' %}" class="mf-btn mf-btn-soft mf-btn-sm">💊 Medicines</a>
+    <a href="{% url 'web-admin-reviews' %}" class="mf-btn mf-btn-soft mf-btn-sm">⭐ Reviews</a>
+    <a href="{% url 'web-admin-subscriptions' %}" class="mf-btn mf-btn-soft mf-btn-sm">📋 Subscriptions &amp; Plans</a>
+    <a href="{% url 'web-admin-analytics' %}" class="mf-btn mf-btn-soft mf-btn-sm">📊 Analytics</a>
+    <a href="{% url 'web-admin-cms' %}" class="mf-btn mf-btn-soft mf-btn-sm">📄 CMS Pages</a>
+    <a href="{% url 'web-admin-audit' %}" class="mf-btn mf-btn-soft mf-btn-sm">🔍 Audit Log</a>
+  </div>
+
+  <!-- KPI GRID -->
+  <div class="mf-grid-4">
+    <div class="mf-card">
+      <div class="mf-stat-label">Total Customers</div>
+      <div class="mf-stat-value">{{ kpis.total_users }}</div>
+    </div>
+    <div class="mf-card">
+      <div class="mf-stat-label">Shopkeepers</div>
+      <div class="mf-stat-value">{{ kpis.total_shopkeepers }}</div>
+    </div>
+    <div class="mf-card">
+      <div class="mf-stat-label">Active Shops</div>
+      <div class="mf-stat-value">{{ kpis.active_shops }}</div>
+    </div>
+    <div class="mf-card">
+      <div class="mf-stat-label">Pending Approvals</div>
+      <div class="mf-stat-value" style="color:var(--mf-warning,#b45309);">{{ kpis.pending_shop_approvals }}</div>
+    </div>
+    <div class="mf-card">
+      <div class="mf-stat-label">Total Searches</div>
+      <div class="mf-stat-value">{{ kpis.total_searches }}</div>
+    </div>
+    <div class="mf-card">
+      <div class="mf-stat-label">Shop Views</div>
+      <div class="mf-stat-value">{{ kpis.total_shop_views }}</div>
+    </div>
+    <div class="mf-card">
+      <div class="mf-stat-label">Active Subscriptions</div>
+      <div class="mf-stat-value">{{ kpis.active_subscriptions }}</div>
+    </div>
+    <div class="mf-card">
+      <div class="mf-stat-label">Subscription Revenue</div>
+      <div class="mf-stat-value">&#8377;{{ kpis.subscription_revenue_total|floatformat:0 }}</div>
+    </div>
+  </div>
+
+  <div class="mf-card mf-mt-2">
+    <div class="mf-between">
+      <div>
+        <strong>Open Data Reports:</strong>
+        <span class="mf-badge mf-badge-warning">{{ kpis.open_data_reports }}</span>
+      </div>
+      <a href="{% url 'web-admin-portal' %}#open-reports" class="mf-btn mf-btn-outline mf-btn-sm">
+        Review Below
+      </a>
+    </div>
+  </div>
+
+  <!-- PENDING SHOP APPROVALS -->
+  <div class="mf-section-head mf-mt-3">
+    <div>
+      <h2>Pending Shop Approvals ({{ pending_shops|length }})</h2>
+      <p class="mf-section-desc">Approve to start a 14-day free trial, or reject with a reason.</p>
+    </div>
+  </div>
+
+  {% for shop in pending_shops %}
+    <div class="mf-card mf-mb-2">
+      <div class="mf-between" style="align-items:flex-start;gap:16px;">
+        <div>
+          <div class="mf-flex">
+            <h3 style="margin:0;">{{ shop.name }}</h3>
+            <span class="mf-badge mf-badge-info">{{ shop.get_status_display }}</span>
+          </div>
+          <p class="mf-muted" style="margin:4px 0 0;font-size:0.88rem;">
+            License: <code>{{ shop.license_no }}</code>
+            &middot; Owner: {{ shop.owner.full_name|default:shop.owner.email }}
+            &middot; {{ shop.city }}{% if shop.pincode %} – {{ shop.pincode }}{% endif %}
+          </p>
+          <p class="mf-muted" style="margin:4px 0 0;font-size:0.84rem;">
+            {{ shop.address }}
+          </p>
+          <p class="mf-muted" style="margin:4px 0 0;font-size:0.84rem;">
+            Phone: {{ shop.phone }}
+            {% if shop.gst_no %} &middot; GST: {{ shop.gst_no }}{% endif %}
+            {% if shop.license_doc %} &middot; <a href="{{ shop.license_doc.url }}" target="_blank" rel="noopener">License document</a>{% endif %}
+          </p>
+        </div>
+
+        <div style="min-width:280px;">
+          <form method="post" action="{% url 'web-admin-shop-action' shop.pk %}" style="margin:0 0 8px;">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="approve">
+            <button type="submit" class="mf-btn mf-btn-primary mf-btn-sm mf-btn-block">Approve + Start Trial</button>
+          </form>
+          <form method="post" action="{% url 'web-admin-shop-action' shop.pk %}" style="margin:0;">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="reject">
+            <input type="text" name="reason" class="mf-input" placeholder="Rejection reason (optional)" style="margin-bottom:6px;">
+            <button type="submit" class="mf-btn mf-btn-outline mf-btn-sm mf-btn-block">Reject Shop</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  {% empty %}
+    <div class="mf-card">
+      <p class="mf-muted" style="margin:0;">No pending shop approvals. 🎉</p>
+    </div>
+  {% endfor %}
+
+  <!-- BROADCAST NOTIFICATION -->
+  <div class="mf-section-head mf-mt-3">
+    <div>
+      <h2>Broadcast Notification</h2>
+      <p class="mf-section-desc">Sends in-app + FCM push to the selected role segment (queued via Celery).</p>
+    </div>
+  </div>
+  <div class="mf-card">
+    <form method="post" action="{% url 'web-admin-broadcast' %}">
+      {% csrf_token %}
+      <div class="mf-grid-3" style="gap:10px;">
+        <div class="mf-form-group">
+          <label class="mf-label" for="bc-role">Target role</label>
+          <select id="bc-role" name="target_role" class="mf-select">
+            <option value="all">All Users</option>
+            <option value="user">Customers</option>
+            <option value="shopkeeper">Shopkeepers</option>
+          </select>
+        </div>
+        <div class="mf-form-group" style="grid-column:span 2;">
+          <label class="mf-label" for="bc-title">Title</label>
+          <input type="text" id="bc-title" name="title" class="mf-input" maxlength="200" required placeholder="e.g. Welcome to MediFind">
+        </div>
+      </div>
+      <div class="mf-form-group">
+        <label class="mf-label" for="bc-body">Body</label>
+        <textarea id="bc-body" name="body" class="mf-input" rows="2" required placeholder="Notification message..."></textarea>
+      </div>
+      <button type="submit" class="mf-btn mf-btn-primary mf-btn-sm">Queue Broadcast</button>
+    </form>
+  </div>
+
+  <!-- RECENT PAYMENTS -->
+  <div class="mf-section-head mf-mt-3">
+    <div>
+      <h2>Recent Subscription Payments</h2>
+      <p class="mf-section-desc">Last 15 transactions across all shops.</p>
+    </div>
+    <a href="{% url 'web-admin-subscriptions' %}" class="mf-btn mf-btn-outline mf-btn-sm">View All</a>
+  </div>
+  <div class="mf-table-wrap">
+    <table class="mf-table">
+      <thead>
+        <tr>
+          <th>Transaction</th>
+          <th>Shop</th>
+          <th>Plan</th>
+          <th>Gateway</th>
+          <th>Total</th>
+          <th>Status</th>
+          <th>Invoice</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for txn in recent_payments %}
+          <tr>
+            <td><code>{{ txn.txn_id }}</code></td>
+            <td>{{ txn.shop.name }}</td>
+            <td>{{ txn.plan.name }}</td>
+            <td>{{ txn.get_gateway_display }}</td>
+            <td>&#8377;{{ txn.total_amount|floatformat:2 }}</td>
+            <td>
+              {% if txn.status == 'succeeded' %}
+                <span class="mf-badge mf-badge-success">Succeeded</span>
+              {% elif txn.status == 'failed' %}
+                <span class="mf-badge mf-badge-danger">Failed</span>
+              {% elif txn.status == 'pending' %}
+                <span class="mf-badge mf-badge-warning">Pending</span>
+              {% else %}
+                <span class="mf-badge mf-badge-neutral">{{ txn.get_status_display }}</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if txn.invoice_pdf %}
+                <a href="{% url 'web-admin-invoice' txn.txn_id %}" class="mf-btn mf-btn-soft mf-btn-sm">Download</a>
+              {% else %}—{% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="mf-muted" style="text-align:center;padding:24px;">No payments yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- OPEN REPORTS -->
+  <div id="open-reports" class="mf-section-head mf-mt-3">
+    <div>
+      <h2>Open Data Quality Reports ({{ open_reports|length }})</h2>
+      <p class="mf-section-desc">Wrong price / stock / location reports submitted by users.</p>
+    </div>
+    <a href="{% url 'web-admin-reports' %}" class="mf-btn mf-btn-outline mf-btn-sm">Manage All</a>
+  </div>
+  <div class="mf-table-wrap">
+    <table class="mf-table">
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Shop</th>
+          <th>Medicine</th>
+          <th>Reported Price</th>
+          <th>Comment</th>
+          <th>Submitted</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in open_reports %}
+          <tr>
+            <td><span class="mf-badge mf-badge-warning">{{ r.get_issue_type_display }}</span></td>
+            <td>{{ r.shop.name }}</td>
+            <td>{% if r.medicine %}{{ r.medicine.name }}{% else %}—{% endif %}</td>
+            <td>{% if r.reported_price %}&#8377;{{ r.reported_price|floatformat:2 }}{% else %}—{% endif %}</td>
+            <td class="mf-muted" style="font-size:0.84rem;">{{ r.comment|default:"—"|truncatechars:80 }}</td>
+            <td class="mf-muted" style="font-size:0.84rem;">{{ r.created_at|date:"d M Y H:i" }}</td>
+            <td>
+              <form method="post" action="{% url 'web-admin-report-action' r.pk %}" style="display:inline-flex;gap:4px;align-items:center;">
+                {% csrf_token %}
+                <select name="status" class="mf-select" style="padding:3px 6px;font-size:0.78rem;">
+                  <option value="open" {% if r.status == 'open' %}selected{% endif %}>Open</option>
+                  <option value="reviewing" {% if r.status == 'reviewing' %}selected{% endif %}>Reviewing</option>
+                  <option value="resolved" {% if r.status == 'resolved' %}selected{% endif %}>Resolved</option>
+                  <option value="dismissed" {% if r.status == 'dismissed' %}selected{% endif %}>Dismissed</option>
+                </select>
+                <button type="submit" class="mf-btn mf-btn-soft mf-btn-sm" style="padding:3px 8px;font-size:0.78rem;">Save</button>
+              </form>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="mf-muted" style="text-align:center;padding:24px;">No open reports.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+</div>
+{% endblock %}

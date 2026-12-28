@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Browse Medicine Categories — MediFind{% endblock %}
+
+{% block content %}
+<div class="mf-container" style="padding-top:26px;">
+  <h1>Browse Medicines by Category</h1>
+  <p class="mf-muted">Explore therapeutic classes and search for nearby pharmacies stocking them.</p>
+
+  <div class="mf-grid-3 mf-mt-3">
+    {% for cat in categories %}
+      <a href="{% url 'web-category-detail' cat.slug %}" class="mf-card mf-card-hover" style="text-decoration:none;">
+        <h3 style="margin-top:0;">{{ cat.name }}</h3>
+        <p class="mf-muted" style="font-size:0.86rem;">
+          {{ cat.medicine_count }} medicine{{ cat.medicine_count|pluralize }}
+        </p>
+        {% if cat.description %}
+          <p class="mf-muted" style="font-size:0.82rem;margin-bottom:0;">{{ cat.description|truncatechars:100 }}</p>
+        {% endif %}
+      </a>
+    {% empty %}
+      <div class="mf-card" style="grid-column:1 / -1;text-align:center;">
+        <p class="mf-muted">No categories available yet.</p>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

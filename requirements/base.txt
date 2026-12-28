@@ -1,0 +1,34 @@
+# Core framework
+Django>=5.1,<5.3
+djangorestframework>=3.15,<4.0
+djangorestframework-simplejwt>=5.3,<6.0
+django-filter>=24.3,<26.0
+django-cors-headers>=4.4,<5.0
+drf-spectacular>=0.27,<1.0
+django-environ>=0.11,<1.0
+
+# Async tasks & caching
+celery>=5.4,<6.0
+django-celery-beat>=2.7,<3.0
+redis>=5.1,<7.0
+django-redis>=5.4,<6.0
+
+# Media, files, Excel/CSV & PDF invoices
+Pillow>=10.4,<12.0
+openpyxl>=3.1,<4.0
+reportlab>=4.2,<5.0
+
+# Logging & monitoring
+structlog>=24.4,<26.0
+
+# HTTP / integrations (Razorpay, Stripe, FCM)
+requests>=2.32,<3.0
+razorpay>=1.4,<3.0
+stripe>=11.0,<13.0
+firebase-admin>=6.5,<8.0
+
+# Storage backends (optional in dev, enabled via env)
+django-storages>=1.14,<2.0
+boto3>=1.35,<2.0
+django-cloudinary-storage>=0.3,<1.0
+cloudinary>=1.41,<2.0

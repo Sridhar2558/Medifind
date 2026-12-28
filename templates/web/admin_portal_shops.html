@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Shops Management — Super Admin{% endblock %}
+
+{% block content %}
+<div class="mf-container" style="padding-top:26px;">
+  <p class="mf-muted" style="font-size:0.86rem;">
+    <a href="{% url 'web-admin-portal' %}">← Admin Dashboard</a> › Shops
+  </p>
+
+  <div class="mf-between mf-mb-2">
+    <h1 style="font-size:1.6rem;margin:0;">Medical Shops ({{ total_count }})</h1>
+    <div class="mf-flex">
+      <a href="?status=" class="mf-btn mf-btn-outline mf-btn-sm {% if not status_filter %}mf-btn-primary{% endif %}">All</a>
+      {% for val, label in status_choices %}
+        <a href="?status={{ val }}" class="mf-btn mf-btn-outline mf-btn-sm {% if status_filter == val %}mf-btn-primary{% endif %}">{{ label }}</a>
+      {% endfor %}
+    </div>
+  </div>
+
+  <form method="get" class="mf-flex mf-mb-2">
+    <input type="hidden" name="status" value="{{ status_filter }}">
+    <input type="text" name="q" class="mf-input" placeholder="Search shop / license / city" value="{{ q }}" style="max-width:340px;">
+    <button type="submit" class="mf-btn mf-btn-primary mf-btn-sm">Search</button>
+  </form>
+
+  <div class="mf-table-wrap">
+    <table class="mf-table">
+      <thead>
+        <tr>
+          <th>Shop</th><th>Owner</th><th>City</th><th>License</th>
+          <th>Status</th><th>Rating</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for shop in shops %}
+          <tr>
+            <td><strong>{{ shop.name }}</strong></td>
+            <td class="mf-muted" style="font-size:0.82rem;">{{ shop.owner.email }}</td>
+            <td>{{ shop.city|default:"—" }}</td>
+            <td><code style="font-size:0.8rem;">{{ shop.license_no }}</code></td>
+            <td>
+              {% if shop.status == 'approved' %}<span class="mf-badge mf-badge-success">{{ shop.get_status_display }}</span>
+              {% elif shop.status == 'pending' %}<span class="mf-badge mf-badge-warning">{{ shop.get_status_display }}</span>
+              {% elif shop.status == 'rejected' %}<span class="mf-badge mf-badge-danger">{{ shop.get_status_display }}</span>
+              {% else %}<span class="mf-badge mf-badge-neutral">{{ shop.get_status_display }}</span>{% endif %}
+            </td>
+            <td>&#9733; {{ shop.rating_avg }} ({{ shop.review_count }})</td>
+            <td>
+              <div class="mf-flex" style="gap:4px;flex-wrap:wrap;">
+                {% if shop.status != 'approved' %}
+                  <form method="post" action="{% url 'web-admin-shop-action' shop.pk %}" style="display:inline;">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="approve">
+                    <button type="submit" class="mf-btn mf-btn-primary mf-btn-sm" style="padding:3px 8px;font-size:0.76rem;">Approve</button>
+                  </form>
+                {% endif %}
+                {% if shop.status == 'approved' %}
+                  <form method="post" action="{% url 'web-admin-shop-action' shop.pk %}" style="display:inline;">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="suspend">
+                    <button type="submit" class="mf-btn mf-btn-outline mf-btn-sm" style="padding:3px 8px;font-size:0.76rem;">Suspend</button>
+                  </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="mf-muted" style="text-align:center;padding:24px;">No shops found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

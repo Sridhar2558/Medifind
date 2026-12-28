@@ -1,0 +1,59 @@
+{% extends "admin/index.html" %}
+{% load static %}
+
+{% block extrastyle %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'admin/css/medifind_admin.css' %}">
+{% endblock %}
+
+{% block content %}
+  {% if medifind_kpis %}
+    <div class="mf-kpi-grid">
+      <div class="mf-kpi-card">
+        <div class="mf-kpi-label">Total Customers</div>
+        <div class="mf-kpi-value">{{ medifind_kpis.total_users }}</div>
+      </div>
+      <div class="mf-kpi-card">
+        <div class="mf-kpi-label">Shopkeepers</div>
+        <div class="mf-kpi-value">{{ medifind_kpis.total_shopkeepers }}</div>
+      </div>
+      <div class="mf-kpi-card">
+        <div class="mf-kpi-label">Active Shops</div>
+        <div class="mf-kpi-value">{{ medifind_kpis.active_shops }}</div>
+      </div>
+      <div class="mf-kpi-card warn">
+        <div class="mf-kpi-label">Pending Approvals</div>
+        <div class="mf-kpi-value">{{ medifind_kpis.pending_shop_approvals }}</div>
+      </div>
+      <div class="mf-kpi-card">
+        <div class="mf-kpi-label">Total Searches</div>
+        <div class="mf-kpi-value">{{ medifind_kpis.total_searches }}</div>
+      </div>
+      <div class="mf-kpi-card">
+        <div class="mf-kpi-label">Shop Views</div>
+        <div class="mf-kpi-value">{{ medifind_kpis.total_shop_views }}</div>
+      </div>
+      <div class="mf-kpi-card rev">
+        <div class="mf-kpi-label">Active Subscriptions</div>
+        <div class="mf-kpi-value">{{ medifind_kpis.active_subscriptions }}</div>
+      </div>
+      <div class="mf-kpi-card rev">
+        <div class="mf-kpi-label">Subscription Revenue</div>
+        <div class="mf-kpi-value">₹{{ medifind_kpis.subscription_revenue_total|floatformat:0 }}</div>
+      </div>
+      <div class="mf-kpi-card warn">
+        <div class="mf-kpi-label">Open Data Reports</div>
+        <div class="mf-kpi-value">{{ medifind_kpis.open_data_reports }}</div>
+      </div>
+    </div>
+
+    <div class="mf-quick-links">
+      <a href="{% url 'admin:shops_medicalshop_changelist' %}?status__exact=pending">Review Pending Shops</a>
+      <a href="{% url 'admin:core_reportincorrectdata_changelist' %}?status__exact=open">Open Price/Stock Reports</a>
+      <a href="{% url 'admin:payments_paymenttransaction_changelist' %}" class="secondary">Subscription Revenue History</a>
+      <a href="/api/v1/admin/exports/shops.csv" class="secondary">Export Shops CSV</a>
+      <a href="/api/docs/" target="_blank" class="secondary">API Docs (Swagger)</a>
+    </div>
+  {% endif %}
+  {{ block.super }}
+{% endblock %}

@@ -1,0 +1,188 @@
+{
+  "info": {
+    "name": "MediFind API v1",
+    "description": "Medicine discovery & nearby shop price-comparison platform (NOT e-commerce; online payment ONLY for shopkeeper subscriptions).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8000/api/v1" },
+    { "key": "accessToken", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"user@example.com\",\n  \"phone\": \"+919876543210\",\n  \"full_name\": \"Test User\",\n  \"password\": \"StrongPass@123\",\n  \"role\": \"user\"\n}" },
+            "url": "{{baseUrl}}/auth/register/"
+          }
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"customer@medifind.in\",\n  \"password\": \"User@12345\"\n}" },
+            "url": "{{baseUrl}}/auth/login/"
+          }
+        },
+        {
+          "name": "Verify OTP",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"destination\": \"+919876543210\",\n  \"code\": \"123456\",\n  \"purpose\": \"verify\"\n}" },
+            "url": "{{baseUrl}}/auth/verify-otp/"
+          }
+        },
+        {
+          "name": "My Profile",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/auth/me/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Medicines & Search",
+      "item": [
+        {
+          "name": "Search Medicines Nearby",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/medicines/search/?q=Dolo&lat=12.9716&lng=77.5946&radius=10&sort=price"
+          }
+        },
+        {
+          "name": "Compare Medicine Prices",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/medicines/1/compare/?lat=12.9716&lng=77.5946&radius=10"
+          }
+        },
+        {
+          "name": "Autocomplete Suggestions",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/medicines/suggestions/?q=para"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Shops",
+      "item": [
+        {
+          "name": "Nearby Shops",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/shops/nearby/?lat=12.9716&lng=77.5946&radius=10"
+          }
+        },
+        {
+          "name": "Shop Detail",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/shops/1/"
+          }
+        },
+        {
+          "name": "Track Direction Click",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"action_type\": \"direction_click\",\n  \"source\": \"compare\"\n}" },
+            "url": "{{baseUrl}}/shops/1/track/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Shopkeeper",
+      "item": [
+        {
+          "name": "Toggle Open/Closed",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"is_manually_closed\": false\n}" },
+            "url": "{{baseUrl}}/shop/toggle-open/"
+          }
+        },
+        {
+          "name": "Shop Analytics",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/shop/analytics/?days=30"
+          }
+        },
+        {
+          "name": "Subscription Plans",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/subscriptions/plans/"
+          }
+        },
+        {
+          "name": "Initiate Subscription Upgrade",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"plan_slug\": \"standard\",\n  \"gateway\": \"razorpay\"\n}" },
+            "url": "{{baseUrl}}/shop/subscription/upgrade/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "Dashboard KPIs",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/admin/dashboard/kpis/"
+          }
+        },
+        {
+          "name": "Approve Shop",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"reason\": \"License verified\"\n}" },
+            "url": "{{baseUrl}}/admin/shops/1/approve/"
+          }
+        },
+        {
+          "name": "Broadcast Notification",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"target_role\": \"all\",\n  \"title\": \"Welcome to MediFind\",\n  \"body\": \"Compare nearby pharmacy prices before you visit.\"\n}" },
+            "url": "{{baseUrl}}/admin/notifications/broadcast/"
+          }
+        }
+      ]
+    }
+  ]
+}

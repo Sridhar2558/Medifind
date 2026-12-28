@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}Pharmacy Subscription Plans — MediFind{% endblock %}
+
+{% block content %}
+<div class="mf-container" style="padding-top:34px;">
+  <div style="text-align:center;max-width:680px;margin:0 auto 28px;">
+    <h1>Simple plans for medical shops</h1>
+    <p class="mf-muted" style="font-size:1.02rem;">
+      Patients never pay online on MediFind. Online payments apply <strong>only</strong> to shopkeeper subscription plans with Razorpay / Stripe billing and GST PDF invoices.
+    </p>
+  </div>
+
+  <div class="mf-plan-grid">
+    {% for plan in plans %}
+      <div class="mf-card mf-plan-card {% if plan.slug == 'standard' or plan.slug == 'premium' %}featured{% endif %}">
+        <div>
+          <div class="mf-between">
+            <h3 style="margin:0;">{{ plan.name }}</h3>
+            {% if plan.slug == 'premium' %}
+              <span class="mf-badge mf-badge-primary">Top Rank</span>
+            {% elif plan.slug == 'standard' %}
+              <span class="mf-badge mf-badge-success">Popular</span>
+            {% endif %}
+          </div>
+
+          <div class="mf-plan-price">
+            {% if plan.price == 0 %}
+              Free
+            {% else %}
+              &#8377;{{ plan.price|floatformat:0 }}
+            {% endif %}
+            <small>/ {{ plan.billing_cycle }}</small>
+          </div>
+          <p class="mf-muted" style="font-size:0.86rem;">{{ plan.description }}</p>
+
+          <ul class="mf-plan-features">
+            <li>
+              {% if plan.max_products %}Up to {{ plan.max_products }} products{% else %}Unlimited products{% endif %}
+            </li>
+            <li>
+              {% if plan.max_staff is None %}Unlimited staff accounts{% elif plan.max_staff > 0 %}{{ plan.max_staff }} staff account{{ plan.max_staff|pluralize }}{% else %}Single owner account{% endif %}
+            </li>
+            <li>{{ plan.support_level }}</li>
+            {% for feat in plan.features %}
+              <li>{{ feat|cut:"_"|title }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+
+        {% if user.is_authenticated and user.role == 'shopkeeper' %}
+          {% if plan.price == 0 %}
+            <a href="{% url 'web-shopkeeper-dashboard' %}" class="mf-btn mf-btn-outline mf-btn-block">Active on Approval</a>
+          {% else %}
+            <a href="/api/docs/#/Subscriptions" target="_blank" rel="noopener" class="mf-btn {% if plan.slug == 'standard' or plan.slug == 'premium' %}mf-btn-primary{% else %}mf-btn-soft{% endif %} mf-btn-block">
+              Choose {{ plan.name }}
+            </a>
+          {% endif %}
+        {% else %}
+          <a href="{% url 'web-register' %}?role=shopkeeper" class="mf-btn {% if plan.slug == 'standard' or plan.slug == 'premium' %}mf-btn-primary{% else %}mf-btn-outline{% endif %} mf-btn-block">
+            Get Started
+          </a>
+        {% endif %}
+      </div>
+    {% empty %}
+      <div class="mf-card" style="grid-column:1 / -1;text-align:center;">
+        <p class="mf-muted">No plans configured yet. Run <code>python manage.py seed_medifind</code>.</p>
+      </div>
+    {% endfor %}
+  </div>
+
+  <div class="mf-alert mf-alert-info mf-mt-3" style="text-align:center;">
+    All plans include a <strong>3-day grace period</strong> after expiry and reminders at 7, 3, and 1 day before renewal. Downgrades preserve all inventory data.
+  </div>
+</div>
+{% endblock %}

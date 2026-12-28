@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+
+{% block title %}Shopkeeper Portal — MediFind{% endblock %}
+
+{% block content %}
+<div class="mf-container" style="padding-top:26px;">
+  {% if not shop %}
+    <div class="mf-card" style="text-align:center;padding:44px 20px;">
+      <h1>Register your medical shop</h1>
+      <p class="mf-muted" style="max-width:520px;margin:8px auto 18px;">
+        Submit your pharmacy license, timings, and location. Once a Super Admin verifies your license,
+        your shop goes live and you receive a <strong>14-day Free Trial</strong> automatically.
+      </p>
+      <div class="mf-flex" style="justify-content:center;">
+        <a href="{% url 'web-shop-register' %}" class="mf-btn mf-btn-primary">Register Shop</a>
+        <a href="{% url 'web-plans' %}" class="mf-btn mf-btn-outline">View Subscription Plans</a>
+      </div>
+      <p class="mf-muted mf-mt-2" style="font-size:0.82rem;margin-bottom:0;">
+        Prefer the API? <code>POST /api/v1/shop/register/</code> — or
+        <a href="/api/docs/#/Shops/shop_register_create" target="_blank" rel="noopener">open in Swagger</a>.
+      </p>
+    </div>
+  {% else %}
+    <div class="mf-between mf-mb-2">
+      <div>
+        <div class="mf-flex">
+          <h1 style="font-size:1.7rem;margin:0;">{{ shop.name }}</h1>
+          {% if shop.is_open_now %}
+            <span class="mf-badge mf-badge-success">Open</span>
+          {% else %}
+            <span class="mf-badge mf-badge-danger">Closed</span>
+          {% endif %}
+          <span class="mf-badge mf-badge-info">{{ shop.get_status_display }}</span>
+        </div>
+        <p class="mf-muted" style="margin:4px 0 0;font-size:0.88rem;">
+          License: <code>{{ shop.license_no }}</code> &middot; {{ shop.city }}
+        </p>
+      </div>
+
+      <div class="mf-flex">
+        <form method="post" action="{% url 'web-shop-toggle' %}" style="margin:0;">
+          {% csrf_token %}
+          <button type="submit" class="mf-btn {% if shop.is_manually_closed %}mf-btn-primary{% else %}mf-btn-outline{% endif %} mf-btn-sm">
+            {% if shop.is_manually_closed %}Re-open Shop{% else %}Mark Closed Manually{% endif %}
+          </button>
+        </form>
+        <a href="{% url 'web-plans' %}" class="mf-btn mf-btn-soft mf-btn-sm">Manage Plan</a>
+      </div>
+    </div>
+
+    {% if shop.status == 'pending' %}
+      <div class="mf-alert mf-alert-info mf-mt-2">
+        <strong>Under review:</strong> Your license is being verified by a Super Admin.
+        Your shop is not yet visible in public search. You'll be notified once approved.
+      </div>
+    {% elif shop.status == 'rejected' %}
+      <div class="mf-alert mf-alert-error mf-mt-2">
+        <strong>Registration rejected.</strong>
+        {% if shop.rejection_reason %}Reason: {{ shop.rejection_reason }}{% endif %}
+        Update your details and contact support to re-apply.
+      </div>
+    {% elif shop.status == 'suspended' %}
+      <div class="mf-alert mf-alert-warning mf-mt-2">
+        <strong>Shop suspended.</strong>
+        {% if shop.rejection_reason %}Reason: {{ shop.rejection_reason }}{% endif %}
+        Your shop is hidden from public search. Contact support to resolve.
+      </div>
+    {% endif %}
+
+    <div class="mf-grid-4 mf-mt-2">
+      <div class="mf-card">
+        <div class="mf-stat-label">Profile Views (30d)</div>
+        <div class="mf-stat-value">{{ analytics.profile_views }}</div>
+      </div>
+      <div class="mf-card">
+        <div class="mf-stat-label">Direction Clicks</div>
+        <div class="mf-stat-value">{{ analytics.direction_clicks }}</div>
+      </div>
+      <div class="mf-card">
+        <div class="mf-stat-label">Call Clicks</div>
+        <div class="mf-stat-value">{{ analytics.call_clicks }}</div>
+      </div>
+      <div class="mf-card">
+        <div class="mf-stat-label">Listed Medicines</div>
+        <div class="mf-stat-value">{{ analytics.inventory_count }}</div>
+      </div>
+    </div>
+
+    <div class="mf-card mf-mt-3">
+      <div class="mf-between">
+        <div>
+          <h3 style="margin:0;">
+            Current Subscription:
+            {% if subscription %}{{ subscription.plan.name }}{% else %}None{% endif %}
+          </h3>
+          <p class="mf-muted" style="margin:3px 0 0;font-size:0.88rem;">
+            {% if subscription %}
+              Status: <strong>{{ subscription.get_status_display }}</strong> &middot;
+              Valid until {{ subscription.end_date|date:"d M Y" }} ({{ subscription.days_remaining }} days remaining)
+            {% else %}
+              No active subscription found. Choose a plan to keep your stock visible in search results.
+            {% endif %}
+          </p>
+        </div>
+        <a href="{% url 'web-plans' %}" class="mf-btn mf-btn-primary mf-btn-sm">Upgrade Plan</a>
+      </div>
+      {% if subscription and subscription.plan.max_products %}
+        <div class="mf-progress" aria-label="Product quota usage">
+          <span style="width:{% widthratio analytics.inventory_count subscription.plan.max_products 100 %}%;max-width:100%;"></span>
+        </div>
+        <p class="mf-muted mf-mt-1" style="font-size:0.8rem;margin:4px 0 0;">
+          {{ analytics.inventory_count }} of {{ subscription.plan.max_products }} product slots used
+        </p>
+      {% endif %}
+    </div>
+
+    <div class="mf-section-head mf-mt-3">
+      <div>
+        <h2>Inventory</h2>
+        <a href="{% url 'web-shopkeeper-add-medicine' %}" class="mf-btn mf-btn-primary mf-btn-sm">+ Add Medicine</a>
+        <p class="mf-section-desc">Use <code>/api/v1/shop/inventory/</code> or CSV/Excel bulk import for batch updates.</p>
+      </div>
+    </div>
+    <div class="mf-table-wrap">
+      <table class="mf-table">
+        <thead>
+          <tr>
+            <th>Medicine</th>
+            <th>Price</th>
+            <th>MRP</th>
+            <th>Discount</th>
+            <th>Stock</th>
+            <th>Offer</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for inv in inventory %}
+            <tr>
+              <td>
+                <strong>{{ inv.medicine.name }}</strong>
+                <div class="mf-muted" style="font-size:0.8rem;">{{ inv.medicine.brand }}</div>
+              </td>
+              <td>&#8377;{{ inv.price|floatformat:2 }}</td>
+              <td class="mf-muted">&#8377;{{ inv.mrp|floatformat:2 }}</td>
+              <td>{{ inv.discount_pct|floatformat:0 }}%</td>
+              <td>
+                {% if inv.is_hidden_by_plan %}
+                  <span class="mf-badge mf-badge-neutral">Hidden (plan cap)</span>
+                {% elif inv.stock_status == 'in' %}
+                  <span class="mf-badge mf-badge-success">In Stock</span>
+                {% elif inv.stock_status == 'low' %}
+                  <span class="mf-badge mf-badge-warning">Low Stock</span>
+                {% else %}
+                  <span class="mf-badge mf-badge-danger">Out of Stock</span>
+                {% endif %}
+              </td>
+              <td>{{ inv.offer_text|default:"—" }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6" class="mf-muted" style="text-align:center;padding:24px;">No inventory items added yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="mf-grid-2 mf-mt-3">
+      <div class="mf-card">
+        <h3>Active Shop Offers</h3>
+        {% for offer in offers %}
+          <div style="padding:10px 0;border-bottom:1px solid var(--mf-border);">
+            <strong>{{ offer.title }}</strong>
+            <div class="mf-muted" style="font-size:0.84rem;">{{ offer.description }}</div>
+          </div>
+        {% empty %}
+          <p class="mf-muted" style="margin:0;">No offers created yet.</p>
+        {% endfor %}
+      </div>
+
+      <div class="mf-card">
+        <h3>Recent Customer Reviews</h3>
+        {% for review in reviews %}
+          <div style="padding:10px 0;border-bottom:1px solid var(--mf-border);">
+            <div class="mf-between">
+              <strong>{{ review.user.full_name|default:review.user.email }}</strong>
+              <span class="mf-badge mf-badge-warning">&#9733; {{ review.rating }}</span>
+            </div>
+            <p class="mf-muted" style="font-size:0.86rem;margin:4px 0;">{{ review.comment }}</p>
+            {% if review.reply %}
+              <div style="font-size:0.82rem;color:var(--mf-primary);">Reply: {{ review.reply }}</div>
+            {% endif %}
+          </div>
+        {% empty %}
+          <p class="mf-muted" style="margin:0;">No reviews yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}CMS Pages — Super Admin{% endblock %}
+
+{% block content %}
+<div class="mf-container" style="padding-top:26px;">
+  <p class="mf-muted" style="font-size:0.86rem;">
+    <a href="{% url 'web-admin-portal' %}">← Admin Dashboard</a> › CMS Pages
+  </p>
+
+  <div class="mf-between mf-mb-2">
+    <h1 style="font-size:1.6rem;margin:0;">CMS Content Pages ({{ pages|length }})</h1>
+    <a href="/admin/core/contentpage/add/" class="mf-btn mf-btn-primary mf-btn-sm">+ Add Page</a>
+  </div>
+
+  <div class="mf-table-wrap">
+    <table class="mf-table">
+      <thead>
+        <tr><th>Type</th><th>Title</th><th>Slug</th><th>Published</th><th>Updated</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for page in pages %}
+          <tr>
+            <td><span class="mf-badge mf-badge-neutral">{{ page.get_page_type_display }}</span></td>
+            <td><strong>{{ page.title }}</strong></td>
+            <td><code style="font-size:0.8rem;">{{ page.slug }}</code></td>
+            <td>{% if page.is_published %}<span class="mf-badge mf-badge-success">Published</span>{% else %}<span class="mf-badge mf-badge-warning">Draft</span>{% endif %}</td>
+            <td class="mf-muted" style="font-size:0.8rem;">{{ page.updated_at|date:"d M Y H:i" }}</td>
+            <td><a href="/admin/core/contentpage/{{ page.pk }}/change/" class="mf-btn mf-btn-outline mf-btn-sm" style="padding:3px 8px;font-size:0.76rem;">Edit</a></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="mf-muted" style="text-align:center;padding:24px;">No CMS pages.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ medicine.name }} — Super Admin{% endblock %}
+
+{% block content %}
+<div class="mf-container" style="padding-top:26px;max-width:860px;">
+  <p class="mf-muted" style="font-size:0.86rem;">
+    <a href="{% url 'web-admin-portal' %}">Admin Dashboard</a> ›
+    <a href="{% url 'web-admin-medicines' %}">Medicines</a> › Edit
+  </p>
+
+  <h1 style="font-size:1.6rem;">Edit Medicine: {{ medicine.name }}</h1>
+
+  <div class="mf-card mf-mt-2">
+    <form method="post">
+      {% csrf_token %}
+      <div class="mf-grid-2" style="gap:10px;">
+        <div class="mf-form-group">
+          <label class="mf-label">Name *</label>
+          <input type="text" name="name" class="mf-input" required value="{{ medicine.name }}">
+        </div>
+        <div class="mf-form-group">
+          <label class="mf-label">Brand</label>
+          <input type="text" name="brand" class="mf-input" value="{{ medicine.brand }}">
+        </div>
+      </div>
+      <div class="mf-grid-2" style="gap:10px;">
+        <div class="mf-form-group">
+          <label class="mf-label">Generic name</label>
+          <input type="text" name="generic_name" class="mf-input" value="{{ medicine.generic_name }}">
+        </div>
+        <div class="mf-form-group">
+          <label class="mf-label">Composition</label>
+          <input type="text" name="composition" class="mf-input" value="{{ medicine.composition }}">
+        </div>
+      </div>
+      <div class="mf-grid-3" style="gap:10px;">
+        <div class="mf-form-group">
+          <label class="mf-label">Category</label>
+          <select name="category" class="mf-select">
+            <option value="">— None —</option>
+            {% for cat in categories %}
+              <option value="{{ cat.id }}" {% if medicine.category_id == cat.id %}selected{% endif %}>{{ cat.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mf-form-group">
+          <label class="mf-label">Schedule</label>
+          <select name="schedule_type" class="mf-select">
+            {% for val, label in medicine.ScheduleType.choices %}
+              <option value="{{ val }}" {% if medicine.schedule_type == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mf-form-group">
+          <label class="mf-label">Dosage form</label>
+          <input type="text" name="dosage_form" class="mf-input" value="{{ medicine.dosage_form }}">
+        </div>
+      </div>
+      <div class="mf-grid-3" style="gap:10px;">
+        <div class="mf-form-group">
+          <label class="mf-label">Strength</label>
+          <input type="text" name="strength" class="mf-input" value="{{ medicine.strength }}">
+        </div>
+        <div class="mf-form-group">
+          <label class="mf-label">Pack size</label>
+          <input type="text" name="pack_size" class="mf-input" value="{{ medicine.pack_size }}">
+        </div>
+        <div class="mf-form-group">
+          <label class="mf-label">Manufacturer</label>
+          <input type="text" name="manufacturer" class="mf-input" value="{{ medicine.manufacturer }}">
+        </div>
+      </div>
+      <div class="mf-form-group">
+        <label class="mf-label">Description</label>
+        <textarea name="description" class="mf-input" rows="3">{{ medicine.description }}</textarea>
+      </div>
+      <div class="mf-flex" style="gap:20px;">
+        <label><input type="checkbox" name="prescription_required" {% if medicine.prescription_required %}checked{% endif %}> Prescription required</label>
+        <label><input type="checkbox" name="is_active" {% if medicine.is_active %}checked{% endif %}> Active</label>
+      </div>
+      <div class="mf-flex mf-mt-2">
+        <button type="submit" class="mf-btn mf-btn-primary mf-btn-sm">Save Changes</button>
+        <a href="{% url 'web-admin-medicines' %}" class="mf-btn mf-btn-outline mf-btn-sm">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

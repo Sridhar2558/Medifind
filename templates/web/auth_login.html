@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}Log in — MediFind{% endblock %}
+
+{% block content %}
+<div class="mf-auth-wrap">
+  <div class="mf-card" data-tab-group>
+    <h1 style="font-size:1.55rem;text-align:center;">Welcome back</h1>
+    <p class="mf-muted" style="text-align:center;font-size:0.9rem;">
+      Sign in to save favorite shops, wishlist medicines, or manage your pharmacy.
+    </p>
+
+    <div class="mf-grid-2 mf-mt-2 mf-mb-2" style="gap:8px;">
+      <button type="button" class="mf-btn mf-btn-primary mf-btn-sm" data-tab-target="password">Email &amp; Password</button>
+      <button type="button" class="mf-btn mf-btn-outline mf-btn-sm" data-tab-target="otp">Phone / OTP</button>
+    </div>
+
+    <div data-tab-panel="password">
+      <form method="post" action="{% url 'web-login' %}" id="login-form">
+        {% csrf_token %}
+        <div class="mf-form-group">
+          <label class="mf-label" for="login-email">Email address</label>
+          <input type="email" id="login-email" name="email" class="mf-input" placeholder="you@example.com" required>
+        </div>
+        <div class="mf-form-group">
+          <label class="mf-label" for="login-password">Password</label>
+          <input type="password" id="login-password" name="password" class="mf-input" placeholder="Enter your password" required>
+        </div>
+        <button type="submit" class="mf-btn mf-btn-primary mf-btn-block mf-mt-2">Log in</button>
+      </form>
+    </div>
+
+    <div data-tab-panel="otp" hidden>
+      <div class="mf-alert mf-alert-info" style="font-size:0.84rem;margin-top:4px;">
+        OTP login is powered by the REST API: <code>POST /api/v1/auth/request-otp/</code> and <code>POST /api/v1/auth/verify-otp/</code>.
+      </div>
+      <div class="mf-form-group">
+        <label class="mf-label" for="otp-phone">Mobile number or Email</label>
+        <input type="text" id="otp-phone" class="mf-input" placeholder="+91 98765 43210">
+      </div>
+      <a href="/api/docs/" target="_blank" rel="noopener" class="mf-btn mf-btn-soft mf-btn-block">Test OTP Flow in Swagger</a>
+    </div>
+
+    <p class="mf-muted mf-mt-3" style="text-align:center;font-size:0.88rem;margin-bottom:0;">
+      New to MediFind? <a href="{% url 'web-register' %}"><strong>Create an account</strong></a>
+    </p>
+  </div>
+</div>
+{% endblock %}

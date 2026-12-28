@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+
+{% block title %}{{ shop.name }} — Timings, Offers &amp; Stock | MediFind{% endblock %}
+
+{% block content %}
+<div class="mf-container" style="padding-top:26px;">
+  <p style="font-size:0.86rem;" class="mf-muted">
+    <a href="{% url 'web-home' %}">Home</a> &rsaquo; {{ shop.name }}
+    <a href="{% url 'web-shop-products' shop.pk %}" class="mf-btn mf-btn-primary">Browse Products</a>
+  </p>
+
+  <div class="mf-card mf-mb-2">
+    <div class="mf-between">
+      <div>
+        <div class="mf-flex">
+          <h1 style="font-size:1.8rem;margin:0;">{{ shop.name }}</h1>
+          {% if shop.is_open_now %}
+            <span class="mf-badge mf-badge-success">Open now</span>
+          {% else %}
+            <span class="mf-badge mf-badge-danger">Closed now</span>
+          {% endif %}
+          {% if shop.has_verified_badge %}
+            <span class="mf-badge mf-badge-primary">Verified Pharmacy</span>
+          {% endif %}
+        </div>
+        <p class="mf-muted mf-mt-1" style="margin-bottom:6px;">
+          {{ shop.address }}{% if shop.city %}, {{ shop.city }}{% endif %}{% if shop.pincode %} &ndash; {{ shop.pincode }}{% endif %}
+        </p>
+        <div class="mf-flex" style="font-size:0.88rem;color:var(--mf-ink-secondary);">
+          <span>&#9733; <strong>{{ shop.rating_avg }}</strong> ({{ shop.review_count }} review{{ shop.review_count|pluralize }})</span>
+          <span>&middot;</span>
+          <span>License: <code>{{ shop.license_no }}</code></span>
+          <span>&middot;</span>
+          <span>Hours: {{ shop.opening_time|time:"H:i" }}&ndash;{{ shop.closing_time|time:"H:i" }}</span>
+        </div>
+      </div>
+
+      <div class="mf-flex">
+        <a href="{{ shop.google_maps_url }}" target="_blank" rel="noopener" class="mf-btn mf-btn-primary">Get Directions</a>
+        <a href="tel:{{ shop.phone }}" class="mf-btn mf-btn-outline">Call Shop</a>
+        {% if shop.whatsapp %}
+          <a href="https://wa.me/{{ shop.whatsapp|cut:'+' }}" target="_blank" rel="noopener" class="mf-btn mf-btn-soft">WhatsApp</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  {% if offers %}
+    <div class="mf-grid-2 mf-mt-3">
+      {% for offer in offers %}
+        <div class="mf-card" style="background:var(--mf-primary-soft);border-color:#bfe0dd;">
+          <span class="mf-badge mf-badge-primary">Active Shop Offer</span>
+          <h3 class="mf-mt-1">{{ offer.title }}</h3>
+          <p class="mf-muted" style="margin:0;font-size:0.9rem;">{{ offer.description }}</p>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="mf-grid-3 mf-mt-3" style="grid-template-columns:2fr 1fr;align-items:start;">
+    <div>
+      <h2>Available Medicines ({{ inventory|length }})</h2>
+      <div class="mf-table-wrap">
+        <table class="mf-table">
+          <thead>
+            <tr>
+              <th>Medicine</th>
+              <th>Stock</th>
+              <th>Price</th>
+              <th>MRP</th>
+              <th>Offer</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for inv in inventory %}
+              <tr>
+                <td>
+                  <strong><a href="{% url 'web-medicine-compare' inv.medicine.id %}">{{ inv.medicine.name }}</a></strong>
+                  <div class="mf-muted" style="font-size:0.82rem;">{{ inv.medicine.brand }} &middot; {{ inv.medicine.composition }}</div>
+                </td>
+                <td>
+                  {% if inv.stock_status == 'in' %}
+                    <span class="mf-badge mf-badge-success">In Stock</span>
+                  {% elif inv.stock_status == 'low' %}
+                    <span class="mf-badge mf-badge-warning">Low Stock</span>
+                  {% else %}
+                    <span class="mf-badge mf-badge-danger">Out of Stock</span>
+                  {% endif %}
+                </td>
+                <td><strong>&#8377;{{ inv.price|floatformat:2 }}</strong></td>
+                <td class="mf-muted" style="text-decoration:line-through;">&#8377;{{ inv.mrp|floatformat:2 }}</td>
+                <td>
+                  {% if inv.offer_text %}<span class="mf-badge mf-badge-primary">{{ inv.offer_text }}</span>
+                  {% elif inv.discount_pct > 0 %}<span class="mf-badge mf-badge-success">{{ inv.discount_pct|floatformat:0 }}% off</span>
+                  {% else %}—{% endif %}
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="mf-muted" style="text-align:center;padding:24px;">No medicines listed yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <h2 class="mf-mt-3">Customer Reviews ({{ reviews|length }})</h2>
+      <div class="mf-result-list">
+        {% for review in reviews %}
+          <div class="mf-card">
+            <div class="mf-between">
+              <strong>{{ review.user.full_name|default:review.user.email }}</strong>
+              <span class="mf-badge mf-badge-warning">&#9733; {{ review.rating }} / 5</span>
+            </div>
+            <p class="mf-mt-1" style="margin-bottom:4px;">{{ review.comment }}</p>
+            {% if review.reply %}
+              <div style="margin-top:10px;padding:10px 12px;background:var(--mf-bg);border-radius:var(--mf-radius-sm);font-size:0.88rem;">
+                <strong>Shop reply:</strong> {{ review.reply }}
+              </div>
+            {% endif %}
+          </div>
+        {% empty %}
+          <div class="mf-card"><p class="mf-muted" style="margin:0;">No customer reviews yet.</p></div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <aside class="mf-card">
+      <h3>Opening Hours</h3>
+      <ul class="mf-timings-list">
+        {% for day, sched in timings_rows %}
+          <li>
+            <span style="text-transform:capitalize;font-weight:500;">{{ day }}</span>
+            {% if sched.is_closed %}
+              <span style="color:var(--mf-danger);">Closed</span>
+            {% else %}
+              <span class="mf-muted">{{ sched.open }} &ndash; {{ sched.close }}</span>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+      <div class="mf-mt-3">
+        <a href="{{ shop.google_maps_url }}" target="_blank" rel="noopener" class="mf-btn mf-btn-primary mf-btn-block">Open in Google Maps</a>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

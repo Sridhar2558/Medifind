@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}{{ shop.name }} — Products — MediFind{% endblock %}
+
+{% block content %}
+<div class="mf-container" style="padding-top:24px;">
+  <p class="mf-muted" style="font-size:0.86rem;">
+    <a href="{% url 'web-home' %}">Home</a> › <a href="{% url 'web-shop-detail' shop.pk %}">{{ shop.name }}</a> › Products
+  </p>
+
+  <div class="mf-between mf-mb-2">
+    <div>
+      <h1 style="font-size:1.6rem;margin:0;">{{ shop.name }}</h1>
+      <p class="mf-muted" style="margin:2px 0 0;font-size:0.86rem;">{{ shop.address }}</p>
+    </div>
+    <a href="{% url 'web-shop-detail' shop.pk %}" class="mf-btn mf-btn-outline mf-btn-sm">Shop Info</a>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;">
+    {% for inv in products %}
+      <article class="mf-card mf-card-hover" style="display:flex;flex-direction:column;padding:0;overflow:hidden;">
+        <a href="{% url 'web-medicine-detail' inv.medicine.id %}" style="display:block;background:#f1f5f9;height:170px;overflow:hidden;">
+          {% with img=inv.medicine.image %}
+            {% if img %}
+              <img src="{{ img.url }}" alt="{{ inv.medicine.name }}" style="width:100%;height:100%;object-fit:cover;">
+            {% else %}
+              <div style="display:flex;align-items:center;justify-content:center;height:100%;color:#94a3b8;font-size:2rem;">💊</div>
+            {% endif %}
+          {% endwith %}
+        </a>
+        <div style="padding:12px 14px;display:flex;flex-direction:column;flex:1;">
+          <a href="{% url 'web-medicine-detail' inv.medicine.id %}" style="text-decoration:none;color:var(--mf-ink);">
+            <h3 style="margin:0 0 4px;font-size:1rem;">{{ inv.medicine.name }}</h3>
+          </a>
+          <p class="mf-muted" style="font-size:0.78rem;margin:0 0 8px;">
+            {{ inv.medicine.brand }} {% if inv.medicine.strength %}· {{ inv.medicine.strength }}{% endif %}
+          </p>
+          <div class="mf-flex" style="justify-content:space-between;align-items:baseline;margin-top:auto;">
+            <span style="font-size:1.15rem;font-weight:700;color:var(--mf-primary);">&#8377;{{ inv.price|floatformat:2 }}</span>
+            {% if inv.discount_pct > 0 %}
+              <span class="mf-badge mf-badge-success">{{ inv.discount_pct|floatformat:0 }}% off</span>
+            {% endif %}
+          </div>
+          <div class="mf-flex mf-mt-2" style="gap:6px;">
+            <a href="{% url 'web-medicine-compare' inv.medicine.id %}" class="mf-btn mf-btn-soft mf-btn-sm" style="flex:1;">Compare</a>
+            <a href="{{ shop.google_maps_url }}" target="_blank" rel="noopener" class="mf-btn mf-btn-primary mf-btn-sm" style="flex:1;">Visit</a>
+          </div>
+        </div>
+      </article>
+    {% empty %}
+      <div class="mf-card" style="grid-column:1 / -1;text-align:center;padding:30px;">
+        <p class="mf-muted">No products listed yet.</p>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

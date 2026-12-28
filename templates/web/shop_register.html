@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+
+{% block title %}Register Your Medical Shop — MediFind{% endblock %}
+
+{% block content %}
+<div class="mf-container" style="padding-top:26px;max-width:760px;">
+  <p style="font-size:0.86rem;" class="mf-muted">
+    <a href="{% url 'web-home' %}">Home</a> &rsaquo; Register Shop
+  </p>
+
+  <div class="mf-card">
+    <h1 style="font-size:1.6rem;margin-top:0;">Register your medical shop</h1>
+    <p class="mf-muted" style="font-size:0.9rem;">
+      Submit your pharmacy license, timings, and location. Once a Super Admin verifies your
+      license, your shop goes live and you receive a <strong>14-day Free Trial</strong> automatically.
+    </p>
+
+    <form method="post" action="{% url 'web-shop-register' %}" enctype="multipart/form-data" class="mf-mt-2">
+      {% csrf_token %}
+
+      <h3 style="margin-bottom:6px;">Shop details</h3>
+
+      <div class="mf-form-group">
+        <label class="mf-label" for="sr-name">Shop name *</label>
+        <input type="text" id="sr-name" name="name" class="mf-input" required
+               value="{{ form_data.name|default:'' }}" placeholder="e.g. Apex Medicals">
+      </div>
+
+      <div class="mf-grid-2" style="gap:10px;">
+        <div class="mf-form-group">
+          <label class="mf-label" for="sr-license">Drug license number *</label>
+          <input type="text" id="sr-license" name="license_no" class="mf-input" required
+                 value="{{ form_data.license_no|default:'' }}" placeholder="e.g. KA-B-2026-00101">
+        </div>
+        <div class="mf-form-group">
+          <label class="mf-label" for="sr-gst">GST number (optional)</label>
+          <input type="text" id="sr-gst" name="gst_no" class="mf-input"
+                 value="{{ form_data.gst_no|default:'' }}" placeholder="29ABCDE1234F1Z5">
+        </div>
+      </div>
+
+      <div class="mf-form-group">
+        <label class="mf-label" for="sr-license-doc">License document (PDF/JPG/PNG, max 5 MB)</label>
+        <input type="file" id="sr-license-doc" name="license_doc" class="mf-input"
+               accept=".pdf,.jpg,.jpeg,.png">
+        <p class="mf-muted" style="font-size:0.8rem;margin:4px 0 0;">
+          You can add this later via the API if you don't have a scan handy.
+        </p>
+      </div>
+
+      <div class="mf-form-group">
+        <label class="mf-label" for="sr-description">Description (optional)</label>
+        <textarea id="sr-description" name="description" class="mf-input" rows="2"
+                  placeholder="e.g. 24x7 pharmacy with home delivery">{{ form_data.description|default:'' }}</textarea>
+      </div>
+
+      <h3 class="mf-mt-3" style="margin-bottom:6px;">Location</h3>
+
+      <div class="mf-form-group">
+        <label class="mf-label" for="sr-address">Full address *</label>
+        <textarea id="sr-address" name="address" class="mf-input" rows="2" required
+                  placeholder="Shop number, street, landmark">{{ form_data.address|default:'' }}</textarea>
+      </div>
+
+      <div class="mf-grid-3" style="gap:10px;">
+        <div class="mf-form-group">
+          <label class="mf-label" for="sr-city">City</label>
+          <input type="text" id="sr-city" name="city" class="mf-input"
+                 value="{{ form_data.city|default:'' }}" placeholder="Bengaluru">
+        </div>
+        <div class="mf-form-group">
+          <label class="mf-label" for="sr-state">State</label>
+          <input type="text" id="sr-state" name="state" class="mf-input"
+                 value="{{ form_data.state|default:'' }}" placeholder="Karnataka">
+        </div>
+        <div class="mf-form-group">
+          <label class="mf-label" for="sr-pincode">Pincode</label>
+          <input type="text" id="sr-pincode" name="pincode" class="mf-input"
+                 value="{{ form_data.pincode|default:'' }}" placeholder="560038">
+        </div>
+      </div>
+
+      <div class="mf-grid-2" style="gap:10px;">
+        <div class="mf-form-group">
+          <label class="mf-label" for="sr-lat">Latitude *</label>
+          <input type="number" step="0.000001" id="sr-lat" name="lat" class="mf-input" required
+                 value="{{ form_data.lat|default:default_lat }}">
+        </div>
+        <div class="mf-form-group">
+          <label class="mf-label" for="sr-lng">Longitude *</label>
+          <input type="number" step="0.000001" id="sr-lng" name="lng" class="mf-input" required
+                 value="{{ form_data.lng|default:default_lng }}">
+        </div>
+      </div>
+      <button type="button" class="mf-btn mf-btn-soft mf-btn-sm" data-detect-location
+              onclick="mfFillShopLocation()">Use my current GPS location</button>
+
+      <h3 class="mf-mt-3" style="margin-bottom:6px;">Contact</h3>
+
+      <div class="mf-grid-2" style="gap:10px;">
+        <div class="mf-form-group">
+          <label class="mf-label" for="sr-phone">Phone number *</label>
+          <input type="tel" id="sr-phone" name="phone" class="mf-input" required
+                 value="{{ form_data.phone|default:'' }}" placeholder="+919876543210">
+        </div>
+        <div class="mf-form-group">
+          <label class="mf-label" for="sr-whatsapp">WhatsApp (optional)</label>
+          <input type="tel" id="sr-whatsapp" name="whatsapp" class="mf-input"
+                 value="{{ form_data.whatsapp|default:'' }}" placeholder="+919876543210">
+        </div>
+      </div>
+
+      <div class="mf-form-group">
+        <label class="mf-label" for="sr-email">Shop email (optional)</label>
+        <input type="email" id="sr-email" name="email" class="mf-input"
+               value="{{ form_data.email|default:'' }}" placeholder="shop@example.com">
+      </div>
+
+      <h3 class="mf-mt-3" style="margin-bottom:6px;">Opening hours</h3>
+
+      <div class="mf-grid-2" style="gap:10px;">
+        <div class="mf-form-group">
+          <label class="mf-label" for="sr-open">Opening time *</label>
+          <input type="time" id="sr-open" name="opening_time" class="mf-input" required
+                 value="{{ form_data.opening_time|default:'08:00' }}">
+        </div>
+        <div class="mf-form-group">
+          <label class="mf-label" for="sr-close">Closing time *</label>
+          <input type="time" id="sr-close" name="closing_time" class="mf-input" required
+                 value="{{ form_data.closing_time|default:'22:00' }}">
+        </div>
+      </div>
+
+      <button type="submit" class="mf-btn mf-btn-primary mf-btn-block mf-mt-2">
+        Submit for verification
+      </button>
+    </form>
+
+    <p class="mf-muted mf-mt-3" style="font-size:0.84rem;text-align:center;">
+      Prefer the API? <a href="/api/docs/#/Shops/shop_register_create" target="_blank" rel="noopener">Register via Swagger</a>.
+    </p>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function mfFillShopLocation() {
+  if (!navigator.geolocation) {
+    alert("Geolocation is not supported by your browser.");
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(
+    function (pos) {
+      document.getElementById("sr-lat").value = pos.coords.latitude.toFixed(6);
+      document.getElementById("sr-lng").value = pos.coords.longitude.toFixed(6);
+    },
+    function () {
+      alert("Could not fetch your location. Enter latitude/longitude manually.");
+    }
+  );
+}
+</script>
+{% endblock %}

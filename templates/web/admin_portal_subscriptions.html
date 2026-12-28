@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% block title %}Subscriptions &amp; Plans — Super Admin{% endblock %}
+
+{% block content %}
+<div class="mf-container" style="padding-top:26px;">
+  <p class="mf-muted" style="font-size:0.86rem;">
+    <a href="{% url 'web-admin-portal' %}">← Admin Dashboard</a> › Subscriptions &amp; Plans
+  </p>
+
+  <div class="mf-between mf-mb-2">
+    <h1 style="font-size:1.6rem;margin:0;">Subscription Plans ({{ plans|length }})</h1>
+  </div>
+
+  <div class="mf-table-wrap mf-mb-3">
+    <table class="mf-table">
+      <thead>
+        <tr>
+          <th>Name</th><th>Slug</th><th>Price</th><th>Cycle</th>
+          <th>Max Products</th><th>Max Staff</th><th>Boost</th><th>Active</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for plan in plans %}
+          <tr>
+            <td><strong>{{ plan.name }}</strong></td>
+            <td><code style="font-size:0.8rem;">{{ plan.slug }}</code></td>
+            <td>&#8377;{{ plan.price|floatformat:2 }}</td>
+            <td>{{ plan.get_billing_cycle_display }}</td>
+            <td>{% if plan.max_products %}{{ plan.max_products }}{% else %}Unlimited{% endif %}</td>
+            <td>{% if plan.max_staff is None %}Unlimited{% elif plan.max_staff > 0 %}{{ plan.max_staff }}{% else %}0{% endif %}</td>
+            <td>{{ plan.search_priority_boost }}</td>
+            <td>{% if plan.is_active %}<span class="mf-badge mf-badge-success">Active</span>{% else %}<span class="mf-badge mf-badge-danger">Inactive</span>{% endif %}</td>
+            <td>
+              <form method="post" action="{% url 'web-admin-plan-toggle' plan.pk %}" style="display:inline;">
+                {% csrf_token %}
+                <button type="submit" class="mf-btn mf-btn-outline mf-btn-sm" style="padding:3px 8px;font-size:0.76rem;">
+                  {% if plan.is_active %}Deactivate{% else %}Activate{% endif %}
+                </button>
+              </form>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="9" class="mf-muted" style="text-align:center;padding:24px;">No plans configured.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- CREATE PLAN FORM -->
+  <div class="mf-section-head mf-mt-3">
+    <div>
+      <h2>Create New Plan</h2>
+      <p class="mf-section-desc">All new plans are created active by default. Use comma-separated feature keys.</p>
+    </div>
+  </div>
+  <div class="mf-card">
+    <form method="post" action="{% url 'web-admin-plan-create' %}">
+      {% csrf_token %}
+      <div class="mf-grid-3" style="gap:10px;">
+        <div class="mf-form-group">
+          <label class="mf-label" for="plan-name">Name *</label>
+          <input type="text" id="plan-name" name="name" class="mf-input" required placeholder="e.g. Standard">
+        </div>
+        <div class="mf-form-group">
+          <label class="mf-label" for="plan-slug">Slug *</label>
+          <input type="text" id="plan-slug" name="slug" class="mf-input" required placeholder="e.g. standard">
+        </div>
+        <div class="mf-form-group">
+          <label class="mf-label" for="plan-price">Price (INR)</label>
+          <input type="number" id="plan-price" name="price" class="mf-input" step="0.01" min="0" value="999.00">
+        </div>
+      </div>
+      <div class="mf-grid-3" style="gap:10px;">
+        <div class="mf-form-group">
+          <label class="mf-label" for="plan-duration">Duration (days)</label>
+          <input type="number" id="plan-duration" name="duration_days" class="mf-input" min="1" value="30">
+        </div>
+        <div class="mf-form-group">
+          <label class="mf-label" for="plan-cycle">Billing cycle</label>
+          <select id="plan-cycle" name="billing_cycle" class="mf-select">
+            <option value="monthly">Monthly</option>
+            <option value="quarterly">Quarterly</option>
+            <option value="yearly">Yearly</option>
+            <option value="trial">Trial</option>
+            <option value="custom">Custom</option>
+          </select>
+        </div>
+        <div class="mf-form-group">
+          <label class="mf-label" for="plan-boost">Search priority boost</label>
+          <input type="number" id="plan-boost" name="search_priority_boost" class="mf-input" min="0" max="5" value="1">
+        </div>
+      </div>
+      <div class="mf-grid-3" style="gap:10px;">
+        <div class="mf-form-group">
+          <label class="mf-label" for="plan-max-products">Max products (blank = unlimited)</label>
+          <input type="number" id="plan-max-products" name="max_products" class="mf-input" min="0" placeholder="unlimited">
+        </div>
+        <div class="mf-form-group">
+          <label class="mf-label" for="plan-max-staff">Max staff (blank = unlimited)</label>
+          <input type="number" id="plan-max-staff" name="max_staff" class="mf-input" min="0" placeholder="unlimited">
+        </div>
+        <div class="mf-form-group">
+          <label class="mf-label" for="plan-max-banners">Max offer banners (blank = unlimited)</label>
+          <input type="number" id="plan-max-banners" name="max_offer_banners" class="mf-input" min="0" placeholder="unlimited">
+        </div>
+      </div>
+      <div class="mf-form-group">
+        <label class="mf-label" for="plan-features">Features (comma-separated keys)</label>
+        <input type="text" id="plan-features" name="features" class="mf-input"
+               placeholder="basic_listing, analytics, verified_badge, bulk_import, demand_insights, top_placement">
+      </div>
+      <button type="submit" class="mf-btn mf-btn-primary mf-btn-sm">Create Plan</button>
+    </form>
+  </div>
+
+  <div class="mf-section-head mf-mt-3">
+    <div>
+      <h1 style="font-size:1.6rem;margin:0;">Recent Shop Subscriptions ({{ subscriptions|length }})</h1>
+      <p class="mf-section-desc">All active, trial, grace, or recently-expired subscriptions.</p>
+    </div>
+  </div>
+  <div class="mf-table-wrap">
+    <table class="mf-table">
+      <thead>
+        <tr>
+          <th>Shop</th><th>Plan</th><th>Status</th><th>Start</th>
+          <th>End</th><th>Days Left</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for sub in subscriptions %}
+          <tr>
+            <td><strong>{{ sub.shop.name }}</strong></td>
+            <td>{{ sub.plan.name }}</td>
+            <td>
+              {% if sub.status == 'active' %}<span class="mf-badge mf-badge-success">{{ sub.get_status_display }}</span>
+              {% elif sub.status == 'trial' %}<span class="mf-badge mf-badge-info">{{ sub.get_status_display }}</span>
+              {% elif sub.status == 'grace' %}<span class="mf-badge mf-badge-warning">{{ sub.get_status_display }}</span>
+              {% else %}<span class="mf-badge mf-badge-neutral">{{ sub.get_status_display }}</span>{% endif %}
+            </td>
+            <td class="mf-muted" style="font-size:0.8rem;">{{ sub.start_date|date:"d M Y" }}</td>
+            <td class="mf-muted" style="font-size:0.8rem;">{{ sub.end_date|date:"d M Y" }}</td>
+            <td>{{ sub.days_remaining }}</td>
+            <td>
+              <div class="mf-flex" style="gap:4px;flex-wrap:wrap;">
+                {% if sub.status != 'cancelled' and sub.status != 'expired' %}
+                  <form method="post" action="{% url 'web-admin-subscription-cancel' sub.pk %}" style="display:inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="mf-btn mf-btn-outline mf-btn-sm" style="padding:3px 8px;font-size:0.76rem;">Cancel</button>
+                  </form>
+                {% endif %}
+                <form method="post" action="{% url 'web-admin-manual-override' sub.shop.pk sub.plan.pk %}" style="display:inline-flex;gap:4px;">
+                  {% csrf_token %}
+                  <input type="text" name="notes" class="mf-input" placeholder="override notes" style="width:110px;padding:3px 6px;font-size:0.76rem;">
+                  <button type="submit" class="mf-btn mf-btn-soft mf-btn-sm" style="padding:3px 8px;font-size:0.76rem;">Grant Again</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="mf-muted" style="text-align:center;padding:24px;">No subscriptions yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

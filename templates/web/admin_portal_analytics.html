@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Analytics — Super Admin{% endblock %}
+
+{% block content %}
+<div class="mf-container" style="padding-top:26px;">
+  <p class="mf-muted" style="font-size:0.86rem;">
+    <a href="{% url 'web-admin-portal' %}">← Admin Dashboard</a> › Analytics
+  </p>
+
+  <h1 style="font-size:1.6rem;margin:0 0 14px;">Platform Analytics</h1>
+
+  <div class="mf-grid-2">
+    <div class="mf-card">
+      <h3>Top Searched Medicines</h3>
+      <table class="mf-table">
+        <thead><tr><th>Query</th><th>Searches</th></tr></thead>
+        <tbody>
+          {% for row in top_searches %}
+            <tr><td>{{ row.query }}</td><td><strong>{{ row.count }}</strong></td></tr>
+          {% empty %}
+            <tr><td colspan="2" class="mf-muted" style="text-align:center;padding:18px;">No searches yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="mf-card">
+      <h3>Most Viewed Shops</h3>
+      <table class="mf-table">
+        <thead><tr><th>Shop</th><th>Views</th></tr></thead>
+        <tbody>
+          {% for row in top_shops %}
+            <tr><td>{{ row.shop__name }}</td><td><strong>{{ row.views }}</strong></td></tr>
+          {% empty %}
+            <tr><td colspan="2" class="mf-muted" style="text-align:center;padding:18px;">No shop views yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

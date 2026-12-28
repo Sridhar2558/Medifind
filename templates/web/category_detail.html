@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}{{ category.name }} — MediFind{% endblock %}
+
+{% block content %}
+<div class="mf-container" style="padding-top:26px;">
+  <p class="mf-muted" style="font-size:0.86rem;">
+    <a href="{% url 'web-home' %}">Home</a> ›
+    <a href="{% url 'web-categories' %}">Categories</a> ›
+    {{ category.name }}
+  </p>
+
+  <h1>{{ category.name }}</h1>
+  {% if category.description %}
+    <p class="mf-muted">{{ category.description }}</p>
+  {% endif %}
+
+  <div class="mf-grid-3 mf-mt-3">
+    {% for med in medicines %}
+      <div class="mf-card mf-card-hover">
+        <h3 style="margin-top:0;">
+          <a href="{% url 'web-medicine-detail' med.pk %}" style="color:var(--mf-ink);">{{ med.name }}</a>
+        </h3>
+        <p class="mf-muted" style="font-size:0.84rem;margin-bottom:6px;">
+          {{ med.brand }} &middot; {{ med.generic_name|default:"—" }}
+        </p>
+        <div class="mf-flex">
+          {% if med.prescription_required %}
+            <span class="mf-badge mf-badge-warning">Rx · {{ med.schedule_type }}</span>
+          {% else %}
+            <span class="mf-badge mf-badge-info">OTC</span>
+          {% endif %}
+          <span class="mf-muted" style="font-size:0.8rem;">{{ med.strength }}</span>
+        </div>
+        <div class="mf-flex mf-mt-2">
+          <a href="{% url 'web-medicine-compare' med.pk %}" class="mf-btn mf-btn-primary mf-btn-sm">Compare Prices</a>
+          <a href="{% url 'web-medicine-detail' med.pk %}" class="mf-btn mf-btn-outline mf-btn-sm">Details</a>
+        </div>
+      </div>
+    {% empty %}
+      <div class="mf-card" style="grid-column:1 / -1;text-align:center;">
+        <p class="mf-muted">No medicines in this category yet.</p>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+
+{% block title %}{{ medicine.name }} — Price Comparison | MediFind{% endblock %}
+
+{% block content %}
+<div class="mf-container" style="padding-top:26px;">
+  <p style="font-size:0.86rem;" class="mf-muted">
+    <a href="{% url 'web-home' %}">Home</a> &rsaquo;
+    <a href="{% url 'web-search' %}?q={{ medicine.name|urlencode }}">Search</a> &rsaquo;
+    {{ medicine.name }}
+  </p>
+
+  <div class="mf-card mf-mb-2" style="display:grid;grid-template-columns:1.5fr 1fr;gap:24px;align-items:center;">
+    <div>
+      <div class="mf-flex">
+        <h1 style="font-size:1.75rem;margin:0;">{{ medicine.name }}</h1>
+        {% if medicine.prescription_required %}
+          <span class="mf-badge mf-badge-warning">Prescription Required (Schedule {{ medicine.schedule_type }})</span>
+        {% else %}
+          <span class="mf-badge mf-badge-info">Over The Counter</span>
+        {% endif %}
+      </div>
+      <p class="mf-muted mf-mt-1">
+        <strong>Brand:</strong> {{ medicine.brand|default:"—" }} &middot;
+        <strong>Generic:</strong> {{ medicine.generic_name|default:"—" }} &middot;
+        <strong>Composition:</strong> {{ medicine.composition|default:"—" }}
+      </p>
+      <p style="font-size:0.94rem;color:var(--mf-ink-secondary);margin-bottom:0;">
+        {{ medicine.description|default:"Verify dosage and prescription requirements with the pharmacist when visiting the store." }}
+      </p>
+    </div>
+
+    <div style="background:var(--mf-primary-soft);border-radius:var(--mf-radius-md);padding:18px;text-align:center;">
+      <div class="mf-stat-label" style="color:#0e4a47;">Best Nearby Price</div>
+      <div class="mf-stat-value" style="color:var(--mf-primary);font-size:2.1rem;">
+        {% if comparison.lowest_price is not None %}&#8377;{{ comparison.lowest_price|floatformat:2 }}{% else %}N/A{% endif %}
+      </div>
+      {% if comparison.max_savings > 0 %}
+        <div class="mf-mt-1">
+          <span class="mf-badge mf-badge-success">Save up to &#8377;{{ comparison.max_savings|floatformat:2 }} across {{ comparison.shop_count }} shops</span>
+        </div>
+      {% else %}
+        <div class="mf-muted" style="font-size:0.84rem;margin-top:4px;">Available at {{ comparison.shop_count }} nearby shop{{ comparison.shop_count|pluralize }}</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="mf-section-head mf-mt-3">
+    <div>
+      <h2>Side-by-side shop comparison</h2>
+      <p class="mf-section-desc">Approved medical shops within {{ comparison.radius_km|floatformat:0 }} km with stock available.</p>
+    </div>
+  </div>
+
+  <div class="mf-table-wrap">
+    <table class="mf-table">
+      <thead>
+        <tr>
+          <th>Medical Shop</th>
+          <th>Distance</th>
+          <th>Status</th>
+          <th>Selling Price</th>
+          <th>MRP</th>
+          <th>Discount</th>
+          <th>Offer</th>
+          <th>Rating</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in comparison.shops %}
+          <tr>
+            <td>
+              <strong><a href="{% url 'web-shop-detail' item.shop.id %}">{{ item.shop.name }}</a></strong>
+              {% if item.shop.has_verified_badge %}<span class="mf-badge mf-badge-primary">Verified</span>{% endif %}
+              <div class="mf-muted" style="font-size:0.82rem;">{{ item.shop.address }}</div>
+            </td>
+            <td>{% if item.distance_km is not None %}{{ item.distance_km }} km{% else %}—{% endif %}</td>
+            <td>
+              {% if item.shop.is_open %}
+                <span class="mf-badge mf-badge-success">Open</span>
+              {% else %}
+                <span class="mf-badge mf-badge-danger">Closed</span>
+              {% endif %}
+              <div style="font-size:0.78rem;margin-top:3px;" class="mf-muted">
+                {% if item.stock_status == 'in' %}In stock{% else %}Low stock{% endif %}
+              </div>
+            </td>
+            <td>
+              <strong style="font-size:1.05rem;">&#8377;{{ item.price|floatformat:2 }}</strong>
+              {% if forloop.first %}<div class="mf-badge mf-badge-success" style="margin-top:2px;">Lowest</div>{% endif %}
+            </td>
+            <td class="mf-muted" style="text-decoration:line-through;">&#8377;{{ item.mrp|floatformat:2 }}</td>
+            <td>{% if item.discount_pct > 0 %}<span class="mf-badge mf-badge-success">{{ item.discount_pct|floatformat:0 }}%</span>{% else %}—{% endif %}</td>
+            <td>{% if item.offer_text %}<span class="mf-badge mf-badge-primary">{{ item.offer_text }}</span>{% else %}—{% endif %}</td>
+            <td>&#9733; {{ item.shop.rating_avg }} <span class="mf-muted">({{ item.shop.review_count }})</span></td>
+            <td>
+              <div class="mf-flex" style="gap:6px;">
+                <a href="{{ item.shop.google_maps_url }}" target="_blank" rel="noopener" class="mf-btn mf-btn-primary mf-btn-sm">Directions</a>
+                <a href="tel:{{ item.shop.phone }}" class="mf-btn mf-btn-outline mf-btn-sm">Call</a>
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="9" style="text-align:center;padding:30px;" class="mf-muted">
+              No nearby shops currently list this medicine in stock.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <p class="mf-muted mf-mt-2" style="font-size:0.84rem;">
+    Spotted an outdated price or out-of-stock item? Submit a data quality report via <code>POST /api/v1/reports/</code> once signed in.
+  </p>
+</div>
+{% endblock %}

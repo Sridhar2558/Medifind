@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Users Management — Super Admin{% endblock %}
+
+{% block content %}
+<div class="mf-container" style="padding-top:26px;">
+  <p class="mf-muted" style="font-size:0.86rem;">
+    <a href="{% url 'web-admin-portal' %}">← Admin Dashboard</a> › Users
+  </p>
+
+  <div class="mf-between mf-mb-2">
+    <h1 style="font-size:1.6rem;margin:0;">Users Management ({{ total_count }})</h1>
+    <div class="mf-flex">
+      {% for r in "user,shopkeeper,admin"|cut:" "|slice:":0" %}{% endfor %}
+      <a href="?role=" class="mf-btn mf-btn-outline mf-btn-sm {% if not role_filter %}mf-btn-primary{% endif %}">All</a>
+      <a href="?role=user" class="mf-btn mf-btn-outline mf-btn-sm {% if role_filter == 'user' %}mf-btn-primary{% endif %}">Customers</a>
+      <a href="?role=shopkeeper" class="mf-btn mf-btn-outline mf-btn-sm {% if role_filter == 'shopkeeper' %}mf-btn-primary{% endif %}">Shopkeepers</a>
+      <a href="?role=admin" class="mf-btn mf-btn-outline mf-btn-sm {% if role_filter == 'admin' %}mf-btn-primary{% endif %}">Admins</a>
+    </div>
+  </div>
+
+  <form method="get" class="mf-flex mf-mb-2">
+    <input type="hidden" name="role" value="{{ role_filter }}">
+    <input type="text" name="q" class="mf-input" placeholder="Search email / phone / name" value="{{ q }}" style="max-width:340px;">
+    <button type="submit" class="mf-btn mf-btn-primary mf-btn-sm">Search</button>
+  </form>
+
+  <div class="mf-table-wrap">
+    <table class="mf-table">
+      <thead>
+        <tr>
+          <th>Email</th><th>Full Name</th><th>Phone</th><th>Role</th>
+          <th>Verified</th><th>Active</th><th>Joined</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+          <tr>
+            <td>{{ u.email }}</td>
+            <td>{{ u.full_name|default:"—" }}</td>
+            <td>{{ u.phone|default:"—" }}</td>
+            <td>
+              <span class="mf-badge mf-badge-{% if u.role == 'admin' %}danger{% elif u.role == 'shopkeeper' %}info{% else %}neutral{% endif %}">
+                {{ u.get_role_display }}
+              </span>
+            </td>
+            <td>{% if u.is_verified %}<span class="mf-badge mf-badge-success">Yes</span>{% else %}<span class="mf-badge mf-badge-warning">No</span>{% endif %}</td>
+            <td>{% if u.is_active %}<span class="mf-badge mf-badge-success">Active</span>{% else %}<span class="mf-badge mf-badge-danger">Disabled</span>{% endif %}</td>
+            <td class="mf-muted" style="font-size:0.8rem;">{{ u.date_joined|date:"d M Y" }}</td>
+            <td>
+              <form method="post" action="{% url 'web-admin-user-action' u.pk %}" style="display:inline;">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="toggle_active">
+                <button type="submit" class="mf-btn mf-btn-outline mf-btn-sm" style="padding:3px 8px;font-size:0.78rem;">
+                  {% if u.is_active %}Deactivate{% else %}Activate{% endif %}
+                </button>
+              </form>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="8" class="mf-muted" style="text-align:center;padding:24px;">No users found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

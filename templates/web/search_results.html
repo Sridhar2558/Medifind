@@ -1,0 +1,330 @@
+{% extends "base.html" %}
+
+{% block title %}Search "{% firstof query 'Medicines' %}" — MediFind{% endblock %}
+
+{% block extra_css %}
+<style>
+  /* Shopping-style result grid */
+  .mf-shop-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 18px;
+    margin-top: 6px;
+  }
+
+  .mf-shop-card {
+    display: flex;
+    flex-direction: column;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    overflow: hidden;
+    transition: box-shadow .15s ease, transform .15s ease;
+  }
+  .mf-shop-card:hover {
+    box-shadow: 0 6px 18px rgba(15, 23, 42, .08);
+    transform: translateY(-1px);
+  }
+
+  .mf-shop-imwrap {
+    position: relative;
+    width: 100%;
+    height: 190px;
+    background: #f1f5f9;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .mf-shop-imwrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .mf-shop-placeholder {
+    font-size: 3rem;
+    color: #cbd5e1;
+  }
+
+  .mf-shop-badges {
+    position: absolute;
+    left: 8px;
+    top: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .mf-shop-badge {
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 5px;
+    color: #fff;
+    line-height: 1.3;
+  }
+  .mf-shop-badge.rx   { background: #f59e0b; }
+  .mf-shop-badge.otc  { background: #0ea5e9; }
+  .mf-shop-badge.in   { background: #16a34a; }
+  .mf-shop-badge.low  { background: #f59e0b; }
+  .mf-shop-badge.off  { background: #e23744; }
+
+  .mf-shop-body {
+    padding: 12px 14px 14px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+
+  .mf-shop-title {
+    margin: 0 0 3px;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.25;
+    color: #0f172a;
+    text-decoration: none;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .mf-shop-sub {
+    font-size: 0.78rem;
+    color: #6b7280;
+    margin: 0 0 8px;
+    line-height: 1.3;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .mf-shop-price-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: auto;
+  }
+  .mf-shop-price-badge {
+    background: #16a34a;
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.92rem;
+    padding: 3px 9px;
+    border-radius: 6px;
+    line-height: 1.2;
+  }
+  .mf-shop-mrp {
+    font-size: 0.82rem;
+    color: #94a3b8;
+    text-decoration: line-through;
+  }
+  .mf-shop-off {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #16a34a;
+  }
+
+  .mf-shop-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed #e5e7eb;
+    font-size: 0.78rem;
+    color: #6b7280;
+  }
+  .mf-shop-meta strong { color: #0f172a; }
+  .mf-shop-meta .open   { color: #16a34a; font-weight: 600; }
+  .mf-shop-meta .closed { color: #dc2626; font-weight: 600; }
+
+  .mf-shop-address {
+    font-size: 0.76rem;
+    color: #6b7280;
+    margin: 6px 0 0;
+  }
+
+  .mf-shop-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .mf-shop-actions .mf-btn {
+    flex: 1;
+    text-align: center;
+  }
+
+  .mf-shop-offer-chip {
+    display: inline-block;
+    margin-top: 8px;
+    background: #fff1f2;
+    color: #e23744;
+    border: 1px solid #fecdd3;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 5px;
+  }
+
+  @media (max-width: 640px) {
+    .mf-shop-grid { grid-template-columns: 1fr; }
+    .mf-shop-imwrap { height: 170px; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="mf-container">
+
+  <!-- FILTER BAR -->
+  <form action="{% url 'web-search' %}" method="get" class="mf-filter-bar" id="results-filter-form">
+    <div class="mf-flex" style="flex:1;min-width:240px;">
+      <input
+        type="text"
+        name="q"
+        class="mf-input"
+        style="max-width:300px;"
+        placeholder="Medicine, brand, or salt..."
+        value="{{ query }}"
+      >
+      <input type="hidden" name="lat" id="mf-lat" value="{{ lat }}">
+      <input type="hidden" name="lng" id="mf-lng" value="{{ lng }}">
+      <label class="mf-flex" style="gap:6px;font-size:0.86rem;">
+        Radius:
+        <input type="range" name="radius" min="1" max="20" value="{{ radius_km|floatformat:0 }}"
+               data-radius-input="res-radius-val" style="width:95px;accent-color:var(--mf-primary);">
+        <strong id="res-radius-val">{{ radius_km|floatformat:0 }} km</strong>
+      </label>
+    </div>
+
+    <div class="mf-flex">
+      <select name="sort" class="mf-select" style="width:auto;" aria-label="Sort results">
+        <option value="distance" {% if sort_by == 'distance' %}selected{% endif %}>Sort: Distance</option>
+        <option value="price" {% if sort_by == 'price' %}selected{% endif %}>Sort: Price (Low to High)</option>
+        <option value="discount" {% if sort_by == 'discount' %}selected{% endif %}>Sort: Discount (High to Low)</option>
+        <option value="rating" {% if sort_by == 'rating' %}selected{% endif %}>Sort: Shop Rating</option>
+      </select>
+      <button type="submit" class="mf-btn mf-btn-primary mf-btn-sm">Apply</button>
+    </div>
+  </form>
+
+  <!-- HEADER -->
+  <div class="mf-between mf-mb-2">
+    <div>
+      <h1 style="font-size:1.55rem;margin:0;">
+        {% if query %}Results for &ldquo;{{ query }}&rdquo;{% else %}Nearby In-Stock Medicines{% endif %}
+      </h1>
+      <p class="mf-muted" style="margin:2px 0 0;font-size:0.9rem;">
+        {{ result_count }} matching listing{{ result_count|pluralize }} within {{ radius_km|floatformat:0 }} km
+        &middot; sorted by <strong>{{ sort_by }}</strong>
+      </p>
+    </div>
+    {% if query %}
+      <a href="{% url 'web-home' %}" class="mf-btn mf-btn-outline mf-btn-sm">New Search</a>
+    {% endif %}
+  </div>
+
+  <!-- SHOPPING-STYLE GRID -->
+  <div class="mf-shop-grid">
+    {% for item in results %}
+      <article class="mf-shop-card">
+
+        <!-- IMAGE -->
+        <div class="mf-shop-imwrap">
+          <a href="{% url 'web-medicine-compare' item.medicine.id %}?lat={{ lat }}&lng={{ lng }}&radius={{ radius_km|floatformat:0 }}"
+             style="display:block;width:100%;height:100%;">
+            {% if item.medicine.image %}
+              <img src="{{ item.medicine.image }}" alt="{{ item.medicine.name }}">
+            {% else %}
+              <div class="mf-shop-placeholder">💊</div>
+            {% endif %}
+          </a>
+
+          <div class="mf-shop-badges">
+            {% if item.medicine.prescription_required %}
+              <span class="mf-shop-badge rx">Rx · {{ item.medicine.schedule_type }}</span>
+            {% else %}
+              <span class="mf-shop-badge otc">OTC</span>
+            {% endif %}
+            {% if item.stock_status == 'in' %}
+              <span class="mf-shop-badge in">In Stock</span>
+            {% elif item.stock_status == 'low' %}
+              <span class="mf-shop-badge low">Low Stock</span>
+            {% endif %}
+            {% if item.discount_pct > 0 %}
+              <span class="mf-shop-badge off">{{ item.discount_pct|floatformat:0 }}% OFF</span>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- BODY -->
+        <div class="mf-shop-body">
+          <a href="{% url 'web-medicine-compare' item.medicine.id %}?lat={{ lat }}&lng={{ lng }}&radius={{ radius_km|floatformat:0 }}"
+             class="mf-shop-title">
+            {{ item.medicine.name }}
+          </a>
+          <p class="mf-shop-sub">
+            {{ item.medicine.brand|default:"—" }}
+            {% if item.medicine.composition %} · {{ item.medicine.composition }}{% endif %}
+            {% if item.medicine.pack_size %} · {{ item.medicine.pack_size }}
+            {% elif item.medicine.strength %} · {{ item.medicine.strength }}{% endif %}
+          </p>
+
+          {% if item.offer_text %}
+            <span class="mf-shop-offer-chip">🏷 {{ item.offer_text }}</span>
+          {% endif %}
+
+          <!-- PRICE -->
+          <div class="mf-shop-price-row">
+            <span class="mf-shop-price-badge">&#8377;{{ item.price|floatformat:0 }}</span>
+            {% if item.mrp > item.price %}
+              <span class="mf-shop-mrp">&#8377;{{ item.mrp|floatformat:0 }}</span>
+              <span class="mf-shop-off">{{ item.discount_pct|floatformat:0 }}% off</span>
+            {% endif %}
+          </div>
+
+          <!-- SHOP META -->
+          <div class="mf-shop-meta">
+            <strong>
+              <a href="{% url 'web-shop-detail' item.shop.id %}" style="color:#0f172a;">{{ item.shop.name }}</a>
+            </strong>
+            {% if item.shop.has_verified_badge %}
+              <span class="mf-badge mf-badge-primary" style="font-size:0.68rem;">Verified</span>
+            {% endif %}
+            {% if item.distance_km is not None %}
+              <span>{{ item.distance_km }} km</span>
+            {% endif %}
+            {% if item.shop.is_open %}
+              <span class="open">Open now</span>
+            {% else %}
+              <span class="closed">Closed</span>
+            {% endif %}
+            <span>&#9733; {{ item.shop.rating_avg }} ({{ item.shop.review_count }})</span>
+          </div>
+
+          <p class="mf-shop-address">
+            {{ item.shop.address }} · <a href="tel:{{ item.shop.phone }}">{{ item.shop.phone }}</a>
+          </p>
+
+          <!-- ACTIONS -->
+          <div class="mf-shop-actions">
+            <a href="{% url 'web-medicine-compare' item.medicine.id %}?lat={{ lat }}&lng={{ lng }}&radius={{ radius_km|floatformat:0 }}"
+               class="mf-btn mf-btn-soft mf-btn-sm">Compare</a>
+            <a href="{{ item.shop.google_maps_url }}" target="_blank" rel="noopener"
+               class="mf-btn mf-btn-primary mf-btn-sm">Get Directions</a>
+          </div>
+        </div>
+      </article>
+    {% empty %}
+      <div class="mf-card" style="text-align:center;padding:42px 20px;grid-column:1 / -1;">
+        <h3>No matching medicines found within {{ radius_km|floatformat:0 }} km</h3>
+        <p class="mf-muted">Try increasing your search radius up to 20 km or searching by generic composition (e.g., Paracetamol).</p>
+        <a href="{% url 'web-search' %}?q={{ query|urlencode }}&lat={{ lat }}&lng={{ lng }}&radius=20"
+           class="mf-btn mf-btn-primary mf-mt-2">Expand to 20 km</a>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

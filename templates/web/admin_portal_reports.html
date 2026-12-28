@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Data Quality Reports — Super Admin{% endblock %}
+
+{% block content %}
+<div class="mf-container" style="padding-top:26px;">
+  <p class="mf-muted" style="font-size:0.86rem;">
+    <a href="{% url 'web-admin-portal' %}">← Admin Dashboard</a> › Data Reports
+  </p>
+
+  <div class="mf-between mf-mb-2">
+    <h1 style="font-size:1.6rem;margin:0;">Data Quality Reports ({{ total_count }})</h1>
+    <div class="mf-flex">
+      <a href="?status=" class="mf-btn mf-btn-outline mf-btn-sm {% if not status_filter %}mf-btn-primary{% endif %}">All</a>
+      {% for val, label in status_choices %}
+        <a href="?status={{ val }}" class="mf-btn mf-btn-outline mf-btn-sm {% if status_filter == val %}mf-btn-primary{% endif %}">{{ label }}</a>
+      {% endfor %}
+    </div>
+  </div>
+
+  <form method="get" class="mf-flex mf-mb-2">
+    <input type="hidden" name="status" value="{{ status_filter }}">
+    <input type="text" name="q" class="mf-input" placeholder="Search shop name or comment" value="{{ q }}" style="max-width:340px;">
+    <button type="submit" class="mf-btn mf-btn-primary mf-btn-sm">Search</button>
+  </form>
+
+  <div class="mf-table-wrap">
+    <table class="mf-table">
+      <thead>
+        <tr>
+          <th>Type</th><th>Shop</th><th>Medicine</th><th>Reported Price</th>
+          <th>Comment</th><th>Submitted</th><th>Status</th><th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in reports %}
+          <tr>
+            <td><span class="mf-badge mf-badge-warning">{{ r.get_issue_type_display }}</span></td>
+            <td>{{ r.shop.name }}</td>
+            <td>{% if r.medicine %}{{ r.medicine.name }}{% else %}—{% endif %}</td>
+            <td>{% if r.reported_price %}&#8377;{{ r.reported_price|floatformat:2 }}{% else %}—{% endif %}</td>
+            <td class="mf-muted" style="font-size:0.84rem;">{{ r.comment|default:"—"|truncatechars:80 }}</td>
+            <td class="mf-muted" style="font-size:0.84rem;">{{ r.created_at|date:"d M Y H:i" }}</td>
+            <td>
+              {% if r.status == 'open' %}<span class="mf-badge mf-badge-warning">Open</span>
+              {% elif r.status == 'reviewing' %}<span class="mf-badge mf-badge-info">Reviewing</span>
+              {% elif r.status == 'resolved' %}<span class="mf-badge mf-badge-success">Resolved</span>
+              {% else %}<span class="mf-badge mf-badge-neutral">Dismissed</span>{% endif %}
+            </td>
+            <td>
+              <form method="post" action="{% url 'web-admin-report-action' r.pk %}" style="display:inline-flex;gap:4px;align-items:center;">
+                {% csrf_token %}
+                <select name="status" class="mf-select" style="padding:3px 6px;font-size:0.78rem;">
+                  <option value="open" {% if r.status == 'open' %}selected{% endif %}>Open</option>
+                  <option value="reviewing" {% if r.status == 'reviewing' %}selected{% endif %}>Reviewing</option>
+                  <option value="resolved" {% if r.status == 'resolved' %}selected{% endif %}>Resolved</option>
+                  <option value="dismissed" {% if r.status == 'dismissed' %}selected{% endif %}>Dismissed</option>
+                </select>
+                <button type="submit" class="mf-btn mf-btn-soft mf-btn-sm" style="padding:3px 8px;font-size:0.78rem;">Save</button>
+              </form>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="8" class="mf-muted" style="text-align:center;padding:24px;">No reports found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

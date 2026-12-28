@@ -1,0 +1,110 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}MediFind — Compare Medicine Prices at Nearby Pharmacies{% endblock %}</title>
+  <meta name="description" content="{% block meta_description %}Search medicines, compare prices, MRP, discounts, and offers across licensed nearby medical shops, then visit in person. No online medicine sales.{% endblock %}">
+  <link rel="stylesheet" href="{% static 'css/medifind.css' %}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+  <div class="mf-model-strip">
+    Find in-stock medicines &amp; compare prices at licensed medical shops near you &mdash; visit the shop directly to purchase.
+  </div>
+
+  <header class="mf-header">
+    <div class="mf-container mf-nav-wrap">
+      <a href="{% url 'web-home' %}" class="mf-brand" id="nav-brand">
+        <span class="mf-brand-mark">+</span>
+        <span>MediFind</span>
+      </a>
+
+      <button type="button" class="mf-menu-toggle" id="mf-menu-toggle" aria-label="Toggle navigation">&#9776;</button>
+
+      <nav class="mf-nav-links" aria-label="Primary navigation">
+        <a href="{% url 'web-home' %}">Search</a>
+        <a href="{% url 'web-search' %}?q=Paracetamol">Compare Prices</a>
+        <a href="{% url 'web-plans' %}">For Pharmacies</a>
+        <a href="/api/docs/" target="_blank" rel="noopener">API Docs</a>
+      </nav>
+
+      <div class="mf-nav-actions">
+        {% if user.is_authenticated %}
+          {% if user.role == 'shopkeeper' or user.role == 'admin' %}
+            <a href="{% url 'web-shopkeeper-dashboard' %}" class="mf-btn mf-btn-soft mf-btn-sm" id="nav-dashboard">Shop Portal</a>
+          {% endif %}
+          {% if user.is_staff or user.role == 'admin' %}
+            <a href="{% url 'web-admin-portal' %}" class="mf-btn mf-btn-soft mf-btn-sm" id="nav-admin-portal">Admin Dashboard</a>
+          {% endif %}
+          {% if user.is_staff %}
+            <a href="/admin/" class="mf-btn mf-btn-outline mf-btn-sm" id="nav-admin">Admin</a>
+          {% endif %}
+          <form method="post" action="{% url 'web-logout' %}" style="margin:0;">
+            {% csrf_token %}
+            <button type="submit" class="mf-btn mf-btn-outline mf-btn-sm" id="nav-logout">Log out</button>
+          </form>
+        {% else %}
+          <a href="{% url 'web-login' %}" class="mf-btn mf-btn-outline mf-btn-sm" id="nav-login">Log in</a>
+          <a href="{% url 'web-register' %}" class="mf-btn mf-btn-primary mf-btn-sm" id="nav-register">Register</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <main class="mf-main">
+    {% if messages %}
+      <div class="mf-container">
+        {% for message in messages %}
+          <div class="mf-alert mf-alert-{{ message.tags|default:'info' }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="mf-footer">
+    <div class="mf-container">
+      <div class="mf-footer-grid">
+        <div>
+          <div class="mf-brand" style="color:#fff;margin-bottom:10px;">
+            <span class="mf-brand-mark">+</span>
+            <span>MediFind</span>
+          </div>
+          <p style="color:#a9bfbd;max-width:340px;">
+            A medicine discovery and price-comparison bridge between patients and nearby licensed medical shops. We do not sell, deliver, or accept online payments for medicines.
+          </p>
+        </div>
+        <div>
+          <h4 style="color:#fff;font-size:0.95rem;">Patients</h4>
+          <p><a href="{% url 'web-home' %}">Find Medicines</a></p>
+          <p><a href="{% url 'web-search' %}?sort=price">Lowest Prices</a></p>
+          <p><a href="{% url 'web-search' %}?sort=discount">Best Discounts</a></p>
+        </div>
+        <div>
+          <h4 style="color:#fff;font-size:0.95rem;">Medical Shops</h4>
+          <p><a href="{% url 'web-register' %}?role=shopkeeper">List Your Pharmacy</a></p>
+          <p><a href="{% url 'web-plans' %}">Subscription Plans</a></p>
+          <p><a href="{% url 'web-shopkeeper-dashboard' %}">Shopkeeper Portal</a></p>
+        </div>
+        <div>
+          <h4 style="color:#fff;font-size:0.95rem;">Platform</h4>
+          <p><a href="/api/docs/">Swagger API</a></p>
+          <p><a href="/api/redoc/">Redoc</a></p>
+          <p><a href="{% url 'web-admin-portal' %}">Super Admin Dashboard</a></p>
+          <p><a href="/admin/">Django Admin</a></p>
+        </div>
+      </div>
+      <div class="mf-footer-bottom">
+        <span>&copy; 2026 MediFind. Online payments apply exclusively to shopkeeper software subscriptions.</span>
+        <span>Always carry a valid doctor's prescription for Schedule H, H1 &amp; X medicines.</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="{% static 'js/medifind.js' %}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>
